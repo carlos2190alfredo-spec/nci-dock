@@ -396,19 +396,20 @@ func (h *Hub) addRequest(agent string, s *wire.AgentSession, kind, title, tool, 
 	if hash != "" {
 		id = s.Key + "#" + hash
 	}
+	// Un aviso sin hook (w nil) nunca suelta el hook que ya espera la decisión de esa misma solicitud.
+	if ex := h.requests[id]; ex != nil && ex.Status == "pending" && w == nil {
+		return
+	}
 	if old := h.waiting[id]; old != nil {
 		delete(h.waiting, id)
 		old.stop()
 		old.w.Reply("none", "", nil)
 	}
-	if ex := h.requests[id]; ex != nil && ex.Status == "pending" && w == nil {
-		return
-	}
 	decidable := false
 	hold := 0.0
 	var answerable bool
 	if kind == "permission" {
-		answerable = !incomplete
+		answerable = true
 	} else {
 		answerable = kind == "question" && agent == "claude" && questions != nil
 	}
@@ -449,7 +450,7 @@ func (h *Hub) addRequest(agent string, s *wire.AgentSession, kind, title, tool, 
 	}
 	r := &wire.PendingRequest{ID: id, Agent: agent, SessionKey: s.Key, SessionID: s.SessionID, Project: s.Project, Cwd: s.Cwd, Kind: kind, Title: title,
 		Summary: trunc(summary, 160), FullAction: trunc(full, 4000), CreatedAt: h.Now(), Status: "pending", CanDecideFromDock: decidable,
-		OpenTarget: wire.OpenTarget{Precision: "app", Label: label}, Questions: questions}
+		OpenTarget: wire.OpenTarget{Precision: "app", Label: label}, Questions: questions, Partial: incomplete}
 	if tool != "" {
 		r.ToolName = wire.Str(tool)
 	}

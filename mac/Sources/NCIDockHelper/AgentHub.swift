@@ -249,13 +249,14 @@ final class AgentHub {
         } else {
             id = "\(s.key)#\(kind.rawValue)"
         }
-        if let old = waiting.removeValue(forKey: id) { old.reply("none") }
+        // Un aviso sin hook (fd nil) nunca suelta el hook que ya espera la decisión de esa misma solicitud.
         if let existing = store.request(id), existing.status == .pending, fd == nil { return }
+        if let old = waiting.removeValue(forKey: id) { old.reply("none") }
 
         var decidable = false
         var holdSeconds: Double = 0
         // Claude admite decidir permisos y responder preguntas; Codex solo permisos.
-        let answerable = kind == .permission ? !incomplete : (kind == .question && agent == .claude && questions != nil)
+        let answerable = kind == .permission ? true : (kind == .question && agent == .claude && questions != nil)
         if let fd, answerable {
             switch agent {
             case .claude:
@@ -305,6 +306,7 @@ final class AgentHub {
                                fullAction: full.truncated(4000), createdAt: now(), status: .pending,
                                canDecideFromDock: decidable, openTarget: OpenRouter.target(agent: agent, surface: s.surface, sessionId: s.sessionId))
         r.questions = questions
+        r.partial = incomplete ? true : nil
         r.safeSummary = Redactor.mask(summary).truncated(120)
         store.putRequest(r)
         Log.info("request \(kind.rawValue) agent=\(agent.rawValue) decidable=\(decidable)")

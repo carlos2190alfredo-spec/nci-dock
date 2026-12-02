@@ -149,7 +149,12 @@ class MainActivity : ComponentActivity() {
     fun go(s: Screen) { screen = s; applyOrientation() }
 
     /** Tras emparejar por primera vez se muestran los «Primeros pasos»; después, directo al tablero. */
-    fun afterPaired() { go(if (app.settings.state.value.setupDone) Screen.Dashboard else Screen.Setup) }
+    fun afterPaired() {
+        // Si todo ya está concedido no hay nada que enseñar: directo al tablero.
+        val done = app.settings.state.value.setupDone || com.nciautomation.dock.ui.setupPermissionsGranted(this)
+        if (done && !app.settings.state.value.setupDone) app.settings.update { it.copy(setupDone = true) }
+        go(if (done) Screen.Dashboard else Screen.Setup)
+    }
 
     /**
      * Todas las pantallas siguen la posición real del teléfono, aunque el giro automático de Android esté

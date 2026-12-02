@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -99,7 +100,7 @@ func TestCodexIsNotHeldByDefaultAndHookCancelled(t *testing.T) {
 	}
 }
 
-func TestQuestionAnswerAndIncompleteActionsAreNotDecidable(t *testing.T) {
+func TestQuestionAnswerAndIncompleteActionsAreDecidableWithWarning(t *testing.T) {
 	h := NewHub()
 	w := newWaiter()
 	in := map[string]any{"questions": []any{map[string]any{"question": "¿Cuál?", "header": "H", "options": []any{map[string]any{"label": "Uno"}, map[string]any{"label": "Dos"}}}}}
@@ -118,8 +119,18 @@ func TestQuestionAnswerAndIncompleteActionsAreNotDecidable(t *testing.T) {
 	w2 := newWaiter()
 	e2 := Envelope{Agent: "claude", WantsDecision: true, Truncated: true, Payload: map[string]any{"hook_event_name": "PermissionRequest", "session_id": "T", "tool_name": "Bash", "tool_input": map[string]any{"command": "x"}}}
 	h.HandleHook(e2, w2)
-	if w2.decision != "none" {
-		t.Fatal("una acción recortada no se puede decidir desde el dock")
+	if w2.decision != "" {
+		t.Fatal("una acción recortada se retiene para que la persona decida (con aviso), no se responde sola")
+	}
+	if _, rs := h.Snapshot(); !func() bool {
+		for _, r := range rs {
+			if r.SessionID == "T" && r.CanDecideFromDock && r.Partial {
+				return true
+			}
+		}
+		return false
+	}() {
+		t.Fatal("la acción recortada debe poder decidirse y marcarse como parcial")
 	}
 }
 
@@ -153,5 +164,39 @@ func TestStopResolvesPendingAndDismissReturnsOnNewActivity(t *testing.T) {
 	h.HandleHook(e4, w4)
 	if ags, _ := h.Snapshot(); len(ags) != 1 {
 		t.Fatal("actividad nueva la devuelve")
+	}
+}
+
+func TestLongActionStillShowsDecisionButtonsWithWarning(t *testing.T) {
+	h := NewHub()
+	h.Settings = func() Settings { return Settings{ClaudeDockDecisions: true} }
+	w := newWaiter()
+	e, ww := ev("claude", w, map[string]any{"hook_event_name": "PermissionRequest", "session_id": "L", "tool_name": "Write", "tool_input": map[string]any{"content": strings.Repeat("x", 5000)}})
+	h.HandleHook(e, ww)
+	_, reqs := h.Snapshot()
+	if len(reqs) != 1 || !reqs[0].CanDecideFromDock || !reqs[0].Partial {
+		t.Fatalf("una acción larga debe poder decidirse y marcarse como parcial: %+v", reqs)
+	}
+	if w.decision != "" {
+		t.Fatalf("el hook debe seguir esperando la decisión de la persona, no responder solo: %q", w.decision)
+	}
+}
+
+func TestLateNoticeDoesNotReleaseWaitingHook(t *testing.T) {
+	h := NewHub()
+	h.Settings = func() Settings { return Settings{ClaudeDockDecisions: true} }
+	w := newWaiter()
+	in := map[string]any{"command": "ls"}
+	e, ww := ev("claude", w, map[string]any{"hook_event_name": "PermissionRequest", "session_id": "R", "tool_name": "Bash", "tool_input": in})
+	h.HandleHook(e, ww)
+	// Llega después el PreToolUse de la misma acción (sin hook que espere).
+	w2 := newWaiter()
+	e2 := Envelope{Agent: "claude", WantsDecision: false, Payload: map[string]any{"hook_event_name": "PreToolUse", "session_id": "R", "tool_name": "Bash", "tool_input": in}}
+	h.HandleHook(e2, w2)
+	if w.decision != "" {
+		t.Fatalf("el hook que espera no debe soltarse: %q", w.decision)
+	}
+	if _, reqs := h.Snapshot(); len(reqs) != 1 || !reqs[0].CanDecideFromDock {
+		t.Fatalf("la solicitud debe seguir decidible: %+v", reqs)
 	}
 }

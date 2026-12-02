@@ -67,6 +67,7 @@ type PendingRequest struct {
 	CanDecideFromDock bool           `json:"canDecideFromDock"`
 	OpenTarget        OpenTarget     `json:"openTarget"`
 	Questions         []QuestionSpec `json:"questions,omitempty"`
+	Partial           bool           `json:"partial,omitempty"`
 }
 
 type MacMetrics struct {

@@ -41,8 +41,8 @@ permiso para instalar desde esa fuente (un solo permiso). También puedes descar
 página de versiones.
 
 Después abre **NCI Dock** y toca **«Escanear código QR»** para apuntar al QR de emparejamiento que muestra el
-asistente (pide tu contraseña o Touch ID en el Mac). Tras emparejar, la app te lleva por los **«Primeros pasos»**:
-avisos, mostrar sobre otras apps, batería sin restricciones y la ciudad del clima (opcional).
+asistente (pide tu contraseña o Touch ID en el Mac). Tras emparejar, la app te lleva por los **«Primeros pasos»**: un botón, **«Conceder lo que falta»**, abre una tras otra las pantallas de
+avisos, mostrar sobre otras apps y batería sin restricciones (y, en Xiaomi, el inicio automático). Si ya estaba todo concedido, se salta sola.
 
 ## 3. Actualizar / Updating
 

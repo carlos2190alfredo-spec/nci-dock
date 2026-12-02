@@ -234,6 +234,7 @@
   "¿Aprobar en {0}?": "Approve in {0}?",
   "¿Rechazar en {0}?": "Reject in {0}?",
   "Proyecto: {0}": "Project: {0}",
+  "⚠ La acción es muy larga y aquí se ve recortada. Aprueba solo si confías en ella; si dudas, rechaza o revísala en {0}.": "⚠ This action is very long and shown cut off here. Approve only if you trust it; if in doubt, deny it or review it in {0}.",
   "Se entregará la aprobación a la sesión que la solicitó. Solo afecta a esta acción.": "The approval will be delivered to the session that asked for it. It only affects this action.",
   "El agente recibirá el rechazo y seguirá sin ejecutar esta acción.": "The agent will get the rejection and continue without running this action.",
   "Además, la sesión pasará a «{0}».": "Also, the session will switch to “{0}”.",
@@ -975,7 +976,6 @@
   "Ciudad: {0}": "City: {0}",
   "Escribe tu ciudad. Es opcional.": "Type your city. It's optional.",
   "No quiero clima": "I don't want weather",
-  "En Xiaomi/MIUI activa además Ajustes › Apps › NCI Dock › «Inicio automático» y «Mostrar ventanas emergentes en segundo plano».": "On Xiaomi/MIUI also turn on Settings › Apps › NCI Dock › “Autostart” and “Display pop-up windows while running in the background”.",
   "Consejo: déjalo en un soporte conectado al cargador; la pantalla se mantiene encendida y se atenúa sola.": "Tip: leave it on a stand plugged into the charger; the screen stays on and dims by itself.",
   "Permisos de avisos, ventanas, batería y clima, en un solo lugar.": "Alert, window, battery and weather permissions in one place.",
   "Abrir primeros pasos": "Open first steps",
@@ -1017,5 +1017,8 @@
   "Descargada y verificada en Descargas.": "Downloaded and verified in Downloads.",
   "Cerrar NCI Dock": "Close NCI Dock",
   "Versión": "Version",
-  "Funciones que todavía no están en Windows: control remoto del ratón y teclado, apps abiertas, límites de uso, actividad de ChatGPT, USB y Bluetooth.": "Features not in Windows yet: remote mouse and keyboard control, open apps, usage limits, ChatGPT activity, USB and Bluetooth."
+  "Funciones que todavía no están en Windows: control remoto del ratón y teclado, apps abiertas, límites de uso, actividad de ChatGPT, USB y Bluetooth.": "Features not in Windows yet: remote mouse and keyboard control, open apps, usage limits, ChatGPT activity, USB and Bluetooth.",
+  "Conceder lo que falta": "Grant what's missing",
+  "Xiaomi: inicio automático": "Xiaomi: autostart",
+  "Activa «Inicio automático» y «Mostrar ventanas emergentes en segundo plano» para NCI Dock.": "Turn on “Autostart” and “Display pop-up windows while running in the background” for NCI Dock."
 }

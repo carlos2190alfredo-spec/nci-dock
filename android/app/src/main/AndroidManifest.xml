@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Traer el dock al frente cuando un agente necesita una decisión (permiso que se concede a mano). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Diálogo directo «Permitir» para no restringir la batería del dock (el sistema pregunta; nunca se concede solo). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />

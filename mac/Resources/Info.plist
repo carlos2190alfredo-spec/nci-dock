@@ -2,34 +2,56 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>com.nciautomation.dock.helper</string>
-    <key>CFBundleName</key><string>NCIDock</string>
-    <key>CFBundleDisplayName</key><string>NCI Dock</string>
-    <key>CFBundleExecutable</key><string>NCIDockHelper</string>
-    <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.7.6</string>
-    <key>CFBundleVersion</key><string>19</string>
-    <key>LSMinimumSystemVersion</key><string>13.0</string>
-    <key>NCIUpdateURL</key><string></string>
-    <key>LSUIElement</key><true/>
-    <key>NSHighResolutionCapable</key><true/>
-    <key>CFBundleIconFile</key><string>AppIcon</string>
-    <key>CFBundleDevelopmentRegion</key><string>es</string>
-    <key>NSLocalNetworkUsageDescription</key>
-    <string>NCI Dock se comunica solo con tu teléfono emparejado en la red local para mostrar el estado del Mac y de tus agentes.</string>
-    <key>NSBonjourServices</key><array><string>_ncidock._tcp</string></array>
-    <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>NCI Dock usa Bluetooth para conectarse con tu teléfono ya vinculado cuando no hay cable ni Wi‑Fi.</string>
-    <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>NCI Dock lee tu próximo evento para mostrarlo en el dock. No modifica el calendario.</string>
-    <key>NSCalendarsUsageDescription</key>
-    <string>NCI Dock lee tu próximo evento para mostrarlo en el dock. No modifica el calendario.</string>
-    <key>NSAppleEventsUsageDescription</key>
-    <string>NCI Dock controla Música o Spotify y, si lo pides desde el dock, ordena a «System Events» reiniciar o apagar el Mac.</string>
-    <key>CFBundleURLTypes</key>
-    <array><dict>
-        <key>CFBundleURLName</key><string>NCI Dock</string>
-        <key>CFBundleURLSchemes</key><array><string>ncidock</string></array>
-    </dict></array>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>es</string>
+	<key>CFBundleDisplayName</key>
+	<string>NCI Dock</string>
+	<key>CFBundleExecutable</key>
+	<string>NCIDockHelper</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.nciautomation.dock.helper</string>
+	<key>CFBundleName</key>
+	<string>NCIDock</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.7.7</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>NCI Dock</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ncidock</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>20</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NCIUpdateURL</key>
+	<string></string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>NCI Dock controla Música o Spotify y, si lo pides desde el dock, ordena a «System Events» reiniciar o apagar el Mac.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>NCI Dock usa Bluetooth para conectarse con tu teléfono ya vinculado cuando no hay cable ni Wi‑Fi.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ncidock._tcp</string>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>NCI Dock lee tu próximo evento para mostrarlo en el dock. No modifica el calendario.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>NCI Dock lee tu próximo evento para mostrarlo en el dock. No modifica el calendario.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NCI Dock se comunica solo con tu teléfono emparejado en la red local para mostrar el estado del Mac y de tus agentes.</string>
 </dict>
 </plist>

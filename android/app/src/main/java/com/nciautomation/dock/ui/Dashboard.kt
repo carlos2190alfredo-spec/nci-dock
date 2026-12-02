@@ -640,6 +640,8 @@ fun DecisionPanel(r: PendingRequest, all: List<PendingRequest>, conn: ConnState,
             text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(tr("Proyecto: {0}", r.project), color = C.text2, fontSize = 15.sp)
                 Text(r.fullAction.ifBlank { r.summary }, color = C.text, fontFamily = Mono, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                if (allow && r.partial) Text(tr("⚠ La acción es muy larga y aquí se ve recortada. Aprueba solo si confías en ella; si dudas, rechaza o revísala en {0}.", agentName),
+                    color = C.amber, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 Text(if (allow) tr("Se entregará la aprobación a la sesión que la solicitó. Solo afecta a esta acción.") else tr("El agente recibirá el rechazo y seguirá sin ejecutar esta acción."),
                     color = C.text3, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                 if (allow && mode != null) Text(tr("Además, la sesión pasará a «{0}».", modeName(mode)), color = if (mode == "bypassPermissions") C.red else C.cyan,

@@ -1,0 +1,3 @@
+Los permisos de acciones muy largas ya muestran los botones Aprobar y Rechazar (con un aviso de que se ven recortadas) y la solicitud ya no pierde su botón cuando llega un aviso tardío de la misma acción.
+
+Los «Primeros pasos» del teléfono ahora tienen un botón «Conceder lo que falta» que abre cada permiso uno tras otro, piden la exención de batería con el diálogo directo del sistema, ofrecen un acceso directo a los permisos de Xiaomi y se saltan solos si ya está todo concedido.

@@ -1,0 +1,3 @@
+Permission requests for very long actions now show the Approve and Deny buttons (with a warning that they are shown cut off), and a request no longer loses its button when a late notice for the same action arrives.
+
+The phone's “First steps” now have a “Grant what's missing” button that opens each permission one after another, ask for the battery exemption with the system's direct dialog, offer a shortcut to Xiaomi's permissions, and skip themselves when everything is already granted.
