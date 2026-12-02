@@ -1,0 +1,16 @@
+.DS_Store
+mac/.build/
+build/
+android/.gradle/
+android/**/build/
+android/local.properties
+*.iml
+.idea/
+android/.kotlin/
+dist/
+*.p12
+*.jks
+*.keystore
+keystore.properties
+dist/
+windows/*.exe

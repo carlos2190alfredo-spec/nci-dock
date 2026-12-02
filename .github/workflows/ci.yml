@@ -1,0 +1,44 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Traducciones
+        run: python3 scripts/i18n-check.py
+      - name: Pruebas y compilación (firma de depuración: este APK NO es el de publicación)
+        working-directory: android
+        run: ./gradlew testSideloadDebugUnitTest testFullDebugUnitTest assembleSideloadRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: android-apk-sin-publicar, path: android/app/build/outputs/apk/sideload/release/*.apk }
+
+  windows:
+    # Se compila y se prueban la lógica y el protocolo en Windows de verdad. NO se prueba el uso real
+    # (hooks de los agentes, teclas multimedia, bloqueo, inicio automático): ver docs/WINDOWS.md.
+    runs-on: windows-latest
+    defaults: { run: { working-directory: windows } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.22' }
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -ldflags "-H=windowsgui" -o ncidock.exe ./cmd/ncidock
+      - run: go build -o ncidock-hook.exe ./cmd/ncidock-hook
+
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Binario universal y autoprueba
+        working-directory: mac
+        run: |
+          swift build -c release --arch arm64 --arch x86_64
+          ./.build/apple/Products/Release/dockcore-selftest
+          lipo -archs .build/apple/Products/Release/NCIDockHelper

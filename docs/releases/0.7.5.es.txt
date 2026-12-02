@@ -1,0 +1,1 @@
+Aviso de actualizaciones dentro de la app (Android y Mac), versión del Mac para Intel y Apple Silicon, y licencia MIT.

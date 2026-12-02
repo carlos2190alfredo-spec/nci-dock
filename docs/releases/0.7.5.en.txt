@@ -1,0 +1,1 @@
+In-app update notice (Android and Mac), a Mac build for Intel and Apple Silicon, and the MIT license.

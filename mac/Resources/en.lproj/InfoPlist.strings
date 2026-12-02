@@ -1,0 +1,5 @@
+"NSLocalNetworkUsageDescription" = "NCI Dock talks only to your paired phone on the local network to show the status of your Mac and your agents.";
+"NSBluetoothAlwaysUsageDescription" = "NCI Dock uses Bluetooth to connect to your already paired phone when there's no cable or Wi‑Fi.";
+"NSCalendarsFullAccessUsageDescription" = "NCI Dock reads your next event to show it on the dock. It doesn't change the calendar.";
+"NSCalendarsUsageDescription" = "NCI Dock reads your next event to show it on the dock. It doesn't change the calendar.";
+"NSAppleEventsUsageDescription" = "NCI Dock controls Music or Spotify and, if you ask from the dock, tells “System Events” to restart or shut down the Mac.";

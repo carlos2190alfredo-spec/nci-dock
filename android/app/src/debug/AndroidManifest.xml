@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- testOnly solo con -PkioskSafe: permite retirar el propietario de dispositivo por ADB sin borrar el teléfono.
+     Requiere instalar con `adb install -t`. Ver docs/KIOSK.md. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:testOnly="${testOnly}" tools:replace="android:testOnly" android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.NCIDock" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/graphite</item>
+        <item name="android:statusBarColor">@color/graphite</item>
+        <item name="android:navigationBarColor">@color/graphite</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28" xmlns:tools="http://schemas.android.com/tools">shortEdges</item>
+    </style>
+    <color name="graphite">#FF111316</color>
+    <color name="cyan">#FF22D3EE</color>
+</resources>

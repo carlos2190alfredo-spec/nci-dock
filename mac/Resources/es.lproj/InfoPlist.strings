@@ -1,0 +1,5 @@
+"NSLocalNetworkUsageDescription" = "NCI Dock se comunica solo con tu teléfono emparejado en la red local para mostrar el estado del Mac y de tus agentes.";
+"NSBluetoothAlwaysUsageDescription" = "NCI Dock usa Bluetooth para conectarse con tu teléfono ya vinculado cuando no hay cable ni Wi‑Fi.";
+"NSCalendarsFullAccessUsageDescription" = "NCI Dock lee tu próximo evento para mostrarlo en el dock. No modifica el calendario.";
+"NSCalendarsUsageDescription" = "NCI Dock lee tu próximo evento para mostrarlo en el dock. No modifica el calendario.";
+"NSAppleEventsUsageDescription" = "NCI Dock controla Música o Spotify y, si lo pides desde el dock, ordena a «System Events» reiniciar o apagar el Mac.";
