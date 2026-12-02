@@ -5,6 +5,9 @@ macOS 13 o más nuevo) o un PC con Windows 10/11 (beta), y un teléfono Android 
 *NCI Dock turns an Android phone into a touch dock for your Mac. You need a Mac (Intel or Apple Silicon, macOS 13+)
 and an Android 8+ phone on the same Wi‑Fi. It's free.*
 
+> **Compatibilidad / Compatibility:** teléfono Android 8 o más nuevo (todas las marcas); Mac con macOS 13 o más nuevo (Intel y Apple Silicon); PC con Windows 10/11 (x64 y ARM64, beta). **iPhone y iPad todavía no son compatibles**: iOS no instala archivos APK y una app para iPhone exige una cuenta de pago de Apple, que este proyecto gratuito no usa.
+> *Android 8+ phones; macOS 13+ (Intel and Apple Silicon); Windows 10/11 (x64 and ARM64, beta). **iPhone and iPad are not supported yet.***
+
 ## 1. En el Mac / On the Mac
 
 **Opción A — una línea en Terminal (la más fácil).** Abre Terminal y pega:
@@ -31,7 +34,7 @@ conectar Claude Code y Codex y elegir ajustes básicos. Puedes repetirlo desde e
 irm https://github.com/carlos2190alfredo-spec/nci-dock/releases/latest/download/instalar-windows.ps1 | iex
 ```
 
-O descarga `NCIDock-windows.zip`, descomprímelo y abre `ncidock.exe`: se abre un panel en el navegador con los pasos.
+O descarga `NCIDock-windows.zip` (PC normales) o `NCIDock-windows-arm64.zip` (Surface y portátiles con Snapdragon), descomprímelo y abre `ncidock.exe`: se abre un panel en el navegador con los pasos. La línea de PowerShell elige sola el que corresponde.
 Detalles y límites en `docs/WINDOWS.md`.
 
 ## 2. En el teléfono / On the phone

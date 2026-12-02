@@ -1036,5 +1036,6 @@
   "Esta solicitud no llegó por el hook de NCI Dock (la sesión se abrió antes de conectarlo). Respóndela en {0}; si reinicias esa sesión, la próxima sí se podrá aprobar aquí.{1}": "This request did not arrive through NCI Dock's hook (the session was opened before it was connected). Answer it in {0}; if you restart that session, the next one can be approved here.{1}",
   "Responder desde el dock está apagado en el Mac (menú de NCI Dock › Responder a Claude desde el dock). Respóndela en {0}.{1}": "Answering from the dock is turned off on the Mac (NCI Dock menu › Answer Claude from the dock). Answer it in {0}.{1}",
   "Codex solo espera al dock cuando el Mac está inactivo. Respóndela en {0}.{1}": "Codex only waits for the dock when the Mac is idle. Answer it in {0}.{1}",
-  "Pasaron 10 minutos esperando aquí. Respóndela en {0}.{1}": "10 minutes passed waiting here. Answer it in {0}.{1}"
+  "Pasaron 10 minutos esperando aquí. Respóndela en {0}.{1}": "10 minutes passed waiting here. Answer it in {0}.{1}",
+  "{0} dejó de esperar aquí (la respondiste allí o se canceló). Si el diálogo sigue abierto, respóndelo en {0}.{1}": "{0} stopped waiting here (you answered it there or it was cancelled). If the dialog is still open, answer it in {0}.{1}"
 }

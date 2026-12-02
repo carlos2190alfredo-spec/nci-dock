@@ -42,7 +42,7 @@ cp "$OUT/NCIDock-$VERSION-macos.zip" "$OUT/NCIDock-macos.zip"
 sed "s#@@MANIFEST_URL@@#$MANIFEST_URL#" scripts/instalar-mac.sh > "$OUT/instalar-mac.sh"; chmod +x "$OUT/instalar-mac.sh"
 echo "== Windows (beta)"
 NCI_UPDATE_URL="$MANIFEST_URL" scripts/build-windows.sh "$VERSION" | tail -4
-cp "dist/windows/NCIDock-$VERSION-windows.zip" "$OUT/"; cp "dist/windows/NCIDock-windows.zip" "$OUT/"
+cp "dist/windows/NCIDock-$VERSION-windows.zip" "dist/windows/NCIDock-$VERSION-windows-arm64.zip" "dist/windows/NCIDock-windows.zip" "dist/windows/NCIDock-windows-arm64.zip" "$OUT/"
 sed "s#@@MANIFEST_URL@@#$MANIFEST_URL#" scripts/instalar-windows.ps1 > "$OUT/instalar-windows.ps1"
 echo "== update.json y huellas"
 export VERSION BASE OUT DEBUGKEY
@@ -50,7 +50,7 @@ python3 - <<'PY'
 import hashlib, json, os, pathlib
 v, base, out = os.environ['VERSION'], os.environ['BASE'], pathlib.Path(os.environ['OUT'])
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
-apk = out / f'NCI-Dock-{v}-android.apk'; zp = out / f'NCIDock-{v}-macos.zip'; wz = out / f'NCIDock-{v}-windows.zip'
+apk = out / f'NCI-Dock-{v}-android.apk'; zp = out / f'NCIDock-{v}-macos.zip'; wz = out / f'NCIDock-{v}-windows.zip'; wa = out / f'NCIDock-{v}-windows-arm64.zip'
 code = int(__import__('re').search(r'versionCode = (\d+)', open('android/app/build.gradle.kts').read())[1])
 notes = {}
 for lang in ('es', 'en'):
@@ -59,9 +59,10 @@ for lang in ('es', 'en'):
 m = {'schema': 1, 'version': v, 'notes': notes,
      'android': {'sideload': {'url': f'{base}/{apk.name}', 'sha256': sha(apk), 'versionCode': code, 'size': apk.stat().st_size}},
      'mac': {'url': f'{base}/{zp.name}', 'sha256': sha(zp), 'size': zp.stat().st_size},
-     'windows': {'url': f'{base}/{wz.name}', 'sha256': sha(wz), 'size': wz.stat().st_size}}
+     'windows': {'url': f'{base}/{wz.name}', 'sha256': sha(wz), 'size': wz.stat().st_size},
+     'windowsArm64': {'url': f'{base}/{wa.name}', 'sha256': sha(wa), 'size': wa.stat().st_size}}
 (out / 'update.json').write_text(json.dumps(m, indent=2, ensure_ascii=False) + '\n')
-(out / 'SHA256SUMS').write_text(''.join(f'{sha(p)}  {p.name}\n' for p in (apk, zp, wz)))
+(out / 'SHA256SUMS').write_text(''.join(f'{sha(p)}  {p.name}\n' for p in (apk, zp, wz, wa)))
 if not any(notes.values()): print('AVISO: faltan las notas docs/releases/%s.es.txt y .en.txt' % v)
 PY
 [[ $DEBUGKEY == 1 ]] && touch "$OUT/NO-PUBLICABLE-firma-de-depuracion"

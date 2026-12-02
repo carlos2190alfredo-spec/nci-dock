@@ -26,7 +26,7 @@ ChatGPT, calendario, avisos del sistema, conexión por USB y Bluetooth, icono en
 SmartScreen avisará la primera vez). En el teléfono, algunos textos todavía dicen «Mac».
 
 ## Instalar
-Una línea en PowerShell (ver `docs/INSTALAR.md`) o descargar `NCIDock-windows.zip`, descomprimirlo y abrir `ncidock.exe`.
+Una línea en PowerShell (ver `docs/INSTALAR.md`; elige sola x64 o ARM64) o descargar `NCIDock-windows.zip` (x64) o `NCIDock-windows-arm64.zip` (ARM64), descomprimirlo y abrir `ncidock.exe`.
 Se abre el panel en el navegador. Para abrirlo de nuevo, vuelve a ejecutar `ncidock.exe`.
 
 ## Seguridad

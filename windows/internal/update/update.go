@@ -11,10 +11,24 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
 )
+
+type entry struct {
+	URL    string `json:"url"`
+	SHA256 string `json:"sha256"`
+}
+
+// choose elige el archivo nativo en ARM64 si existe; en cualquier otro caso (o si falta), el de x64.
+func choose(goarch string, x64, arm64 *entry) *entry {
+	if goarch == "arm64" && arm64 != nil {
+		return arm64
+	}
+	return x64
+}
 
 type Info struct {
 	Version string
@@ -32,16 +46,19 @@ func Parse(data []byte, manifestURL, lang string, allowInsecure bool) *Info {
 		Schema  *int              `json:"schema"`
 		Version string            `json:"version"`
 		Notes   map[string]string `json:"notes"`
-		Windows *struct {
-			URL    string `json:"url"`
-			SHA256 string `json:"sha256"`
-		} `json:"windows"`
+		Windows *entry            `json:"windows"`
+		// Windows en ARM (Surface, portátiles Snapdragon): archivo nativo aparte; si falta, se usa el de x64 (Windows 11 lo emula).
+		WindowsARM64 *entry `json:"windowsArm64"`
 	}
-	if json.Unmarshal(data, &m) != nil || (m.Schema != nil && *m.Schema != 1) || !versionRe.MatchString(m.Version) || m.Windows == nil {
+	if json.Unmarshal(data, &m) != nil || (m.Schema != nil && *m.Schema != 1) || !versionRe.MatchString(m.Version) {
 		return nil
 	}
-	sha := strings.ToLower(m.Windows.SHA256)
-	if !shaRe.MatchString(sha) || !AllowedDownload(manifestURL, m.Windows.URL, allowInsecure) {
+	pick := choose(runtime.GOARCH, m.Windows, m.WindowsARM64)
+	if pick == nil {
+		return nil
+	}
+	sha := strings.ToLower(pick.SHA256)
+	if !shaRe.MatchString(sha) || !AllowedDownload(manifestURL, pick.URL, allowInsecure) {
 		return nil
 	}
 	notes := m.Notes[lang]
@@ -54,7 +71,7 @@ func Parse(data []byte, manifestURL, lang string, allowInsecure bool) *Info {
 	if r := []rune(notes); len(r) > 600 {
 		notes = string(r[:600])
 	}
-	return &Info{Version: m.Version, Notes: notes, URL: m.Windows.URL, SHA256: sha}
+	return &Info{Version: m.Version, Notes: notes, URL: pick.URL, SHA256: sha}
 }
 
 // IsNewer compara número a número; lo que sigue a «-» se ignora.

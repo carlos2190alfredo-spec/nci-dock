@@ -1,0 +1,1 @@
+Windows ahora tiene versión nativa para ARM64 (Surface y portátiles con Snapdragon), además de x64; el instalador de PowerShell y el actualizador eligen solos la que corresponde. La guía de instalación indica la compatibilidad: Android 8+, macOS 13+, Windows 10/11; el iPhone todavía no es compatible.

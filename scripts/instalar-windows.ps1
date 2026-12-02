@@ -11,7 +11,10 @@ New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
   Write-Host 'Buscando la última versión...'
   $m = Invoke-RestMethod -Uri $Manifest -TimeoutSec 20
-  $url = [string]$m.windows.url; $sha = ([string]$m.windows.sha256).ToLower()
+  # En Windows para ARM (Surface, portátiles Snapdragon) se usa el programa nativo; en el resto, el de x64.
+  $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+  $pick = if ($arch -eq 'ARM64' -and $m.windowsArm64) { $m.windowsArm64 } else { $m.windows }
+  $url = [string]$pick.url; $sha = ([string]$pick.sha256).ToLower()
   if ($url -notmatch '^(https://|http://(127\.0\.0\.1|localhost):)') { throw "Dirección de descarga no permitida: $url" }
   if ($sha -notmatch '^[0-9a-f]{64}$') { throw 'Huella no válida.' }
   Write-Host "Descargando NCI Dock $($m.version)..."
