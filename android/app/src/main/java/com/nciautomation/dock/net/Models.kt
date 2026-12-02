@@ -39,7 +39,7 @@ data class PendingRequest(
     val id: String, val agent: String, val sessionKey: String, val sessionId: String, val project: String, val cwd: String = "",
     val kind: String, val title: String, val toolName: String? = null, val summary: String, val fullAction: String = "",
     val createdAt: Double, val status: String, val canDecideFromDock: Boolean, val openTarget: OpenTarget,
-    val questions: List<QuestionSpec>? = null, val partial: Boolean = false,
+    val questions: List<QuestionSpec>? = null, val partial: Boolean = false, val why: String? = null,
 )
 
 @Serializable

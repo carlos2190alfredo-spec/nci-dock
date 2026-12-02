@@ -63,6 +63,8 @@ public struct PendingRequest: Codable, Equatable {
     public var questions: [QuestionSpec]? = nil
     /// true si la acción es demasiado larga y se muestra recortada: se puede decidir, pero con aviso.
     public var partial: Bool? = nil
+    /// Por qué no se puede decidir desde el dock: noHook | off | codexBusy | expired | closed. nil si sí se puede.
+    public var why: String? = nil
     public var safeSummary: String? = nil   // resumen para el historial, con secretos ocultos ANTES de recortar
     public init(id: String, agent: AgentKind, sessionKey: String, sessionId: String, project: String, cwd: String, kind: RequestKind, title: String, toolName: String?, summary: String, fullAction: String, createdAt: Double, status: RequestStatus, canDecideFromDock: Bool, openTarget: OpenTarget) {
         self.id = id; self.agent = agent; self.sessionKey = sessionKey; self.sessionId = sessionId; self.project = project; self.cwd = cwd

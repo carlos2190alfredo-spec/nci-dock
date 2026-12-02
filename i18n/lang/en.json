@@ -1020,5 +1020,21 @@
   "Funciones que todavía no están en Windows: control remoto del ratón y teclado, apps abiertas, límites de uso, actividad de ChatGPT, USB y Bluetooth.": "Features not in Windows yet: remote mouse and keyboard control, open apps, usage limits, ChatGPT activity, USB and Bluetooth.",
   "Conceder lo que falta": "Grant what's missing",
   "Xiaomi: inicio automático": "Xiaomi: autostart",
-  "Activa «Inicio automático» y «Mostrar ventanas emergentes en segundo plano» para NCI Dock.": "Turn on “Autostart” and “Display pop-up windows while running in the background” for NCI Dock."
+  "Activa «Inicio automático» y «Mostrar ventanas emergentes en segundo plano» para NCI Dock.": "Turn on “Autostart” and “Display pop-up windows while running in the background” for NCI Dock.",
+  "Abrir NCI Dock": "Open NCI Dock",
+  "Pide permiso": "Asks permission",
+  "Acción muy larga: ábrela en el dock para verla entera.": "Very long action: open it in the dock to see it in full.",
+  "NCI Dock": "NCI Dock",
+  "Un agente necesita tu decisión": "An agent needs your decision",
+  "Desbloquea el teléfono o abre el dock para decidir.": "Unlock the phone or open the dock to decide.",
+  "No hay conexión con el Mac: abre el dock.": "No connection to the Mac: open the dock.",
+  "{0} sesiones trabajando": "{0} sessions working",
+  "Todo en calma": "All quiet",
+  "Nada pendiente. Aquí aparecerán los permisos y preguntas de Claude y Codex.": "Nothing pending. Claude and Codex permissions and questions will show up here.",
+  "Toca para abrir NCI Dock.": "Tap to open NCI Dock.",
+  "CPU {0} %  ·  Memoria {1} %": "CPU {0} %  ·  Memory {1} %",
+  "Esta solicitud no llegó por el hook de NCI Dock (la sesión se abrió antes de conectarlo). Respóndela en {0}; si reinicias esa sesión, la próxima sí se podrá aprobar aquí.{1}": "This request did not arrive through NCI Dock's hook (the session was opened before it was connected). Answer it in {0}; if you restart that session, the next one can be approved here.{1}",
+  "Responder desde el dock está apagado en el Mac (menú de NCI Dock › Responder a Claude desde el dock). Respóndela en {0}.{1}": "Answering from the dock is turned off on the Mac (NCI Dock menu › Answer Claude from the dock). Answer it in {0}.{1}",
+  "Codex solo espera al dock cuando el Mac está inactivo. Respóndela en {0}.{1}": "Codex only waits for the dock when the Mac is idle. Answer it in {0}.{1}",
+  "Pasaron 10 minutos esperando aquí. Respóndela en {0}.{1}": "10 minutes passed waiting here. Answer it in {0}.{1}"
 }

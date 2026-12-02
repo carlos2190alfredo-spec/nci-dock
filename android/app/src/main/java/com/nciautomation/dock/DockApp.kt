@@ -63,6 +63,7 @@ class DockApp : Application() {
             allowInsecure = BuildConfig.DEBUG, language = { I18n.code }, failText = { tr("No se pudo comprobar o descargar la actualización ({0})", it) })
         createChannels()
         repo.start()
+        com.nciautomation.dock.widget.DockWidgets.watch(this, repo, scope)
         weather.start()
         watchAlerts()
         watchUpdates()
@@ -107,10 +108,11 @@ class DockApp : Application() {
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
                     } catch (_: Exception) {}
                 }
+                // Aviso emergente con botones (Permitir/Rechazar, opciones de una pregunta o abrir el dock). Con el dock a la vista se retira.
+                com.nciautomation.dock.notif.DecisionNotifier.reconcile(this@DockApp, pending.map { it.id }.toSet(), all = !background)
                 if (background) fresh.forEach { r ->
-                    val agent = if (r.agent == "claude") "Claude" else "Codex"
-                    // El comando no va en la notificación: se vería con la pantalla bloqueada.
-                    notify(r.id.hashCode(), CH_AGENT, "$agent · ${r.project}", tr("{0}. Abre el dock para ver el detalle.", r.title))
+                    if (r.kind == "idle") notify(r.id.hashCode(), CH_AGENT, "${if (r.agent == "claude") "Claude" else "Codex"} · ${r.project}", tr("{0}. Abre el dock para ver el detalle.", r.title))
+                    else com.nciautomation.dock.notif.DecisionNotifier.post(this@DockApp, r)
                 }
                 usageAndDoneAlerts(snap, System.currentTimeMillis() / 1000.0 + conn.clockOffsetSec, conn.clockOffsetSec)
                 TimerAlarms.sync(this@DockApp, snap.timers, conn.clockOffsetSec)

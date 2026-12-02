@@ -253,7 +253,14 @@ final class AgentHub {
         if let existing = store.request(id), existing.status == .pending, fd == nil { return }
         if let old = waiting.removeValue(forKey: id) { old.reply("none") }
 
+        // La misma solicitud puede llegar primero por el aviso (sin hook) y después por el hook: queda una sola tarjeta, la que se puede decidir.
+        if fd != nil, kind == .permission {
+            for dup in store.pendingRequests(session: s.key) where dup.kind == .permission && dup.id != id && waiting[dup.id] == nil && dup.id == "\(s.key)#permission" {
+                store.dropRequest(dup.id)
+            }
+        }
         var decidable = false
+        var why: String? = fd == nil ? "noHook" : nil
         var holdSeconds: Double = 0
         // Claude admite decidir permisos y responder preguntas; Codex solo permisos.
         let answerable = kind == .permission ? true : (kind == .question && agent == .claude && questions != nil)
@@ -262,10 +269,12 @@ final class AgentHub {
             case .claude:
                 // En Desktop/VS Code el diálogo oficial se muestra en paralelo: «gana el primero que decide».
                 decidable = Prefs.claudeDockDecisions
+                if !decidable { why = "off" }
                 holdSeconds = 585
             case .codex:
                 // En Codex el aviso del Mac espera al hook: solo se retiene si el Mac está inactivo.
                 decidable = Prefs.codexHoldAlways || (Prefs.codexHoldWhenIdle && Self.macIdleSeconds() > 60)
+                if !decidable { why = "codexBusy" }
                 holdSeconds = Prefs.codexHoldAlways ? 585 : Prefs.codexHoldSeconds
             case .chatgpt:
                 break   // no tiene hooks
@@ -280,7 +289,7 @@ final class AgentHub {
                         src.cancel()
                         if self?.waiting.removeValue(forKey: id) != nil {
                             close(fd)
-                            self?.store.markNotDecidable(id)
+                            self?.store.markNotDecidable(id, why: "closed")
                         }
                     }
                 }
@@ -289,7 +298,7 @@ final class AgentHub {
                 let dl = DispatchWorkItem { [weak self] in
                     guard let self, let w = self.waiting.removeValue(forKey: id) else { return }
                     w.reply("none")
-                    self.store.markNotDecidable(id) // sigue visible: ahora se resuelve en la app oficial
+                    self.store.markNotDecidable(id, why: "expired") // sigue visible: ahora se resuelve en la app oficial
                 }
                 w.deadline = dl
                 DispatchQueue.main.asyncAfter(deadline: .now() + holdSeconds, execute: dl)
@@ -307,9 +316,10 @@ final class AgentHub {
                                canDecideFromDock: decidable, openTarget: OpenRouter.target(agent: agent, surface: s.surface, sessionId: s.sessionId))
         r.questions = questions
         r.partial = incomplete ? true : nil
+        r.why = decidable ? nil : why
         r.safeSummary = Redactor.mask(summary).truncated(120)
         store.putRequest(r)
-        Log.info("request \(kind.rawValue) agent=\(agent.rawValue) decidable=\(decidable)")
+        Log.info("request \(kind.rawValue) agent=\(agent.rawValue) decidable=\(decidable)\(decidable ? "" : " why=\(why ?? "other")")")
     }
 
     private func resolveSession(_ key: String, kinds: Set<RequestKind>, as st: RequestStatus) {

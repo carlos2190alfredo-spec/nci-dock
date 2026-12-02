@@ -1,0 +1,4 @@
+Aviso emergente con botones: cuando estás en otra app y Claude o Codex piden un permiso o hacen una pregunta, llega una notificación con Rechazar, Permitir (pide desbloquear el teléfono) o las opciones de la pregunta, y un botón para abrir NCI Dock. Una acción muy larga solo se puede rechazar o revisar en el dock.
+Tres widgets para la pantalla de inicio: Decisiones (con sus botones), Mac (batería, CPU y memoria) y Música (anterior, pausa y siguiente).
+Cuando una solicitud no se puede decidir desde el dock, la tarjeta ahora dice el motivo exacto. Si el mismo permiso llegaba por el aviso y por el hook, ya no queda una tarjeta duplicada sin botones.
+«Mostrar sobre otras apps» ahora viene apagado en instalaciones nuevas, para que el aviso con botones no quede tapado.

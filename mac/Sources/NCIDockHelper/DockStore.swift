@@ -91,10 +91,17 @@ final class DockStore {
         }
     }
 
-    func markNotDecidable(_ id: String) {
+    func markNotDecidable(_ id: String, why: String = "closed") {
         guard var r = requests[id], r.canDecideFromDock else { return }
         r.canDecideFromDock = false
+        r.why = why
         requests[id] = r
+        changed()
+    }
+
+    /// Quita una tarjeta duplicada sin dejar rastro en el historial (la misma solicitud llegó por dos vías).
+    func dropRequest(_ id: String) {
+        guard requests.removeValue(forKey: id) != nil else { return }
         changed()
     }
 

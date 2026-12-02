@@ -1,0 +1,4 @@
+Pop-up notification with buttons: when you are in another app and Claude or Codex ask for permission or ask a question, a notification arrives with Deny, Allow (asks you to unlock the phone) or the question's options, and a button to open NCI Dock. A very long action can only be denied or reviewed in the dock.
+Three home-screen widgets: Decisions (with their buttons), Mac (battery, CPU and memory) and Music (previous, pause and next).
+When a request cannot be decided from the dock, the card now says exactly why. If the same permission arrived both through the notice and through the hook, it no longer leaves a duplicate card without buttons.
+"Show over other apps" is now off on new installs, so the notification with buttons is not covered.
