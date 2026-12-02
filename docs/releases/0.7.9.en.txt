@@ -1,0 +1,1 @@
+A request the session stopped waiting for (because you answered it in the official app or it was cancelled) no longer lingers in the dock with a confusing message: the card explains what happened and removes itself after 2 minutes.

@@ -15,8 +15,8 @@ android {
         applicationId = "com.nciautomation.dock"
         minSdk = 26
         targetSdk = 35
-        versionCode = 27
-        versionName = "0.7.8"
+        versionCode = 28
+        versionName = "0.7.9"
         // Dirección del update.json de la publicación. Vacía = sin aviso de actualizaciones (compilaciones locales).
         buildConfigField("String", "UPDATE_URL", "\"${project.findProperty("updateUrl") ?: ""}\"")
         manifestPlaceholders["testOnly"] = if (project.hasProperty("kioskSafe")) "true" else "false"

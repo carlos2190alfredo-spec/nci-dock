@@ -583,6 +583,7 @@ fun DecisionPanel(r: PendingRequest, all: List<PendingRequest>, conn: ConnState,
                 !r.canDecideFromDock && r.why == "noHook" -> tr("Esta solicitud no llegó por el hook de NCI Dock (la sesión se abrió antes de conectarlo). Respóndela en {0}; si reinicias esa sesión, la próxima sí se podrá aprobar aquí.{1}", agentName, where)
                 !r.canDecideFromDock && r.why == "off" -> tr("Responder desde el dock está apagado en el Mac (menú de NCI Dock › Responder a Claude desde el dock). Respóndela en {0}.{1}", agentName, where)
                 !r.canDecideFromDock && r.why == "codexBusy" -> tr("Codex solo espera al dock cuando el Mac está inactivo. Respóndela en {0}.{1}", agentName, where)
+                !r.canDecideFromDock && r.why == "closed" -> tr("{0} dejó de esperar aquí (la respondiste allí o se canceló). Si el diálogo sigue abierto, respóndelo en {0}.{1}", agentName, where)
                 !r.canDecideFromDock && r.why == "expired" -> tr("Pasaron 10 minutos esperando aquí. Respóndela en {0}.{1}", agentName, where)
                 !r.canDecideFromDock && r.kind == "permission" -> tr("Solo se puede responder en {0}.{1}", agentName, where)
                 !r.canDecideFromDock -> tr("Contesta en {0}.{1}", agentName, where)

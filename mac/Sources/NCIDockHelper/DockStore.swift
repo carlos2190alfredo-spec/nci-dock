@@ -97,6 +97,15 @@ final class DockStore {
         r.why = why
         requests[id] = r
         changed()
+        // La sesión dejó de esperar (la respondieron en la app, se canceló o se cortó la espera): la tarjeta ya no se puede
+        // decidir aquí, así que se retira sola a los 2 minutos si nada la resolvió antes.
+        if why == "closed" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in
+                guard let self, let cur = self.requests[id], cur.status == .pending, cur.why == "closed" else { return }
+                Log.info("request closed card retired")
+                self.setRequestStatus(id, .resolvedElsewhere)
+            }
+        }
     }
 
     /// Quita una tarjeta duplicada sin dejar rastro en el historial (la misma solicitud llegó por dos vías).

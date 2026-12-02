@@ -1,0 +1,1 @@
+Una solicitud que la sesión dejó de esperar (porque la respondiste en la app oficial o se canceló) ya no se queda en el dock con un mensaje confuso: la tarjeta explica qué pasó y se retira sola a los 2 minutos.
