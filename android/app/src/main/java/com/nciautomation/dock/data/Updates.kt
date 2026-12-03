@@ -74,7 +74,7 @@ sealed class UpdateState {
     data class UpToDate(val at: Long) : UpdateState()
     data class Available(val info: UpdateInfo) : UpdateState()
     data class Downloading(val info: UpdateInfo, val percent: Int) : UpdateState()
-    data class Ready(val info: UpdateInfo, val fileName: String) : UpdateState()
+    data class Ready(val info: UpdateInfo, val fileName: String, val uri: String = "") : UpdateState()
     data class Failed(val message: String) : UpdateState()
     val newer: UpdateInfo? get() = when (this) { is Available -> info; is Downloading -> info; is Ready -> info; else -> null }
 }
@@ -125,12 +125,33 @@ class UpdateRepository(private val ctx: Context, private val manifestUrl: String
                     }
                     val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw java.io.IOException("store")
                     ctx.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
-                    UpdateState.Ready(info, name)
+                    UpdateState.Ready(info, name, uri.toString())
                 } else throw java.io.IOException("api")
             } catch (e: Exception) {
                 UpdateState.Failed(failText(if (e is SecurityException) "hash" else e.javaClass.simpleName))
             } finally { tmp.delete() }
         }
+    }
+
+    /**
+     * Abre el instalador de Android con el APK ya verificado. La persona confirma allí; la app no instala nada sola.
+     * Devuelve false si falta el permiso de «instalar apps desconocidas» (se abre su pantalla para concederlo).
+     */
+    fun install(): Boolean {
+        val ready = _state.value as? UpdateState.Ready ?: return false
+        if (ready.uri.isBlank()) return false
+        val nm = ctx.packageManager
+        if (Build.VERSION.SDK_INT >= 26 && !nm.canRequestPackageInstalls()) {
+            try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                android.net.Uri.parse("package:${ctx.packageName}")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+            return false
+        }
+        return try {
+            ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .setDataAndType(android.net.Uri.parse(ready.uri), "application/vnd.android.package-archive")
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (_: Exception) { false }
     }
 
     private fun get(address: String, max: Long, progress: ((Int) -> Unit)? = null): ByteArray {

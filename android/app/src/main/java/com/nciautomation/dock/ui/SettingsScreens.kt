@@ -126,8 +126,9 @@ fun UpdatesSection(app: DockApp, s: com.nciautomation.dock.data.DockSettings) {
             is com.nciautomation.dock.data.UpdateState.Downloading -> Text(tr("Descargando {0} · {1} %", st.info.version, st.percent), color = C.cyan, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
             is com.nciautomation.dock.data.UpdateState.Ready -> {
                 Text(tr("Versión {0} descargada y verificada.", st.info.version), color = C.green, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-                Text(tr("Ábrela en Descargas, toca «{0}» y confirma la actualización. No hace falta desinstalar.", st.fileName), color = C.text2, fontSize = 14.sp)
-                PrimaryButton(tr("Abrir Descargas"), Modifier.padding(top = 8.dp), color = C.cyan) {
+                Text(tr("Toca «Instalar ahora» y confirma en Android. No hace falta desinstalar. Si falla, ábrela en Descargas: «{0}».", st.fileName), color = C.text2, fontSize = 14.sp)
+                PrimaryButton(tr("Instalar ahora"), Modifier.padding(top = 8.dp), color = C.green) { app.updates.install() }
+                SecondaryButton(tr("Abrir Descargas"), Modifier.padding(top = 8.dp), compact = true) {
                     try { ctx.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
                 }
             }

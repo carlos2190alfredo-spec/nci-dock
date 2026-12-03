@@ -1,7 +1,12 @@
 package com.nciautomation.dock.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
@@ -131,10 +136,18 @@ fun StackBar(parts: List<Pair<Float, Color>>, modifier: Modifier) {
 
 @Composable
 fun RoundIconButton(path: String, size: Dp, solid: Boolean, enabled: Boolean = true, filled: Boolean = true, onClick: () -> Unit) {
-    val bg = when { !enabled -> C.surface2; solid -> C.text; else -> C.surface2 }
+    val src = remember { MutableInteractionSource() }
     val fg = when { !enabled -> C.text3; solid -> C.onSolid; else -> C.text }
+    val bg: Brush = when {
+        !enabled -> SolidColor(C.surface2)
+        solid -> Brush.verticalGradient(listOf(Color.White, C.text))
+        else -> Brush.verticalGradient(listOf(Color(0x24FFFFFF), Color(0x0FFFFFFF)))
+    }
     Box(
-        Modifier.size(size).background(bg, CircleShape).clickableCircle(enabled, onClick), contentAlignment = Alignment.Center,
+        Modifier.pressScale(src, 0.92f).size(size).then(if (solid && enabled) Modifier.glow(Color.White, size / 2, spread = 8.dp, strength = 0.7f) else Modifier)
+            .background(bg, CircleShape).then(if (!solid) Modifier.border(1.dp, Color(0x1FFFFFFF), CircleShape) else Modifier)
+            .clip(CircleShape).clickable(src, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) { Icon(path, fg, size * 0.42f, filled) }
 }
 

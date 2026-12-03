@@ -875,7 +875,6 @@
   "Tienes la versión más reciente.": "You have the latest version.",
   "Descargando {0} · {1} %": "Downloading {0} · {1} %",
   "Versión {0} descargada y verificada.": "Version {0} downloaded and verified.",
-  "Ábrela en Descargas, toca «{0}» y confirma la actualización. No hace falta desinstalar.": "Open it in Downloads, tap “{0}” and confirm the update. No need to uninstall.",
   "Abrir Descargas": "Open Downloads",
   "Hay una versión nueva: {0}": "A new version is available: {0}",
   "Descargar {0}": "Download {0}",
@@ -1037,5 +1036,9 @@
   "Responder desde el dock está apagado en el Mac (menú de NCI Dock › Responder a Claude desde el dock). Respóndela en {0}.{1}": "Answering from the dock is turned off on the Mac (NCI Dock menu › Answer Claude from the dock). Answer it in {0}.{1}",
   "Codex solo espera al dock cuando el Mac está inactivo. Respóndela en {0}.{1}": "Codex only waits for the dock when the Mac is idle. Answer it in {0}.{1}",
   "Pasaron 10 minutos esperando aquí. Respóndela en {0}.{1}": "10 minutes passed waiting here. Answer it in {0}.{1}",
-  "{0} dejó de esperar aquí (la respondiste allí o se canceló). Si el diálogo sigue abierto, respóndelo en {0}.{1}": "{0} stopped waiting here (you answered it there or it was cancelled). If the dialog is still open, answer it in {0}.{1}"
+  "{0} dejó de esperar aquí (la respondiste allí o se canceló). Si el diálogo sigue abierto, respóndelo en {0}.{1}": "{0} stopped waiting here (you answered it there or it was cancelled). If the dialog is still open, answer it in {0}.{1}",
+  "Hay una versión nueva": "A new version is available",
+  "Descargada y verificada. Android te pedirá confirmar la instalación; tus datos y el emparejamiento se conservan.": "Downloaded and verified. Android will ask you to confirm the installation; your data and pairing are kept.",
+  "Instalar ahora": "Install now",
+  "Toca «Instalar ahora» y confirma en Android. No hace falta desinstalar. Si falla, ábrela en Descargas: «{0}».": "Tap “Install now” and confirm in Android. No need to uninstall. If it fails, open it in Downloads: “{0}”."
 }

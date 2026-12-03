@@ -38,6 +38,8 @@ class MainActivity : ComponentActivity() {
     /** Ventana emergente: solicitud fijada y las pospuestas con «Más tarde». */
     var popupSelected by mutableStateOf<String?>(null)
     var popupDismissed by mutableStateOf(setOf<String>())
+    /** Versión cuyo aviso de actualización se cerró con «Más tarde» (vuelve a salir al abrir la app otra vez). */
+    var updateDismissed by mutableStateOf<String?>(null)
     /** Enlace de emparejamiento recibido: no se usa hasta que la persona lo confirma. */
     var pendingPair by mutableStateOf<com.nciautomation.dock.data.PairLink?>(null)
     private var lastTouch = System.currentTimeMillis()

@@ -44,6 +44,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -245,8 +256,11 @@ private fun remote(ui: Ui, op: String, key: String? = null, mods: List<String>? 
 
 @Composable
 private fun RowScope.KeyButton(label: String, enabled: Boolean, weight: Float = 1f, onClick: () -> Unit) {
-    Box(Modifier.weight(weight).fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(C.surface2)
-        .border(1.dp, C.line, RoundedCornerShape(15.dp)).clickable(enabled = enabled, onClick = onClick).padding(4.dp), contentAlignment = Alignment.Center) {
+    val src = remember { MutableInteractionSource() }
+    Box(Modifier.weight(weight).fillMaxHeight().pressScale(src, 0.94f).clip(RoundedCornerShape(15.dp))
+        .background(Brush.verticalGradient(listOf(Color(0x1FFFFFFF), Color(0x0BFFFFFF))))
+        .border(1.dp, Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x12FFFFFF))), RoundedCornerShape(15.dp))
+        .clickable(src, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick).padding(4.dp), contentAlignment = Alignment.Center) {
         Text(label, color = C.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
@@ -275,28 +289,39 @@ private fun TrackpadMode(ui: Ui, on: Boolean) {
 }
 
 /**
- * Gestos: un dedo mueve; toque = clic (dos seguidos = doble clic); dos dedos desplazan; toque con dos dedos =
- * clic derecho; mantener pulsado y mover = arrastrar.
+ * Gestos: un dedo mueve; toque = clic (dos seguidos = doble clic); dos dedos desplazan la página del Mac (con inercia
+ * al soltar); toque con dos dedos = clic derecho; mantener pulsado y mover = arrastrar.
  */
 @Composable
 private fun Trackpad(ui: Ui, on: Boolean, modifier: Modifier) {
     val haptic = LocalHapticFeedback.current
     val current by rememberUpdatedState(ui)
+    val scope = rememberCoroutineScope()
     var dragging by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) { onDispose { if (dragging) remote(current, "dragend") } }
+    var scrolling by remember { mutableStateOf(false) }
+    var glide by remember { mutableStateOf<Job?>(null) }
+    DisposableEffect(Unit) { onDispose { glide?.cancel(); if (dragging) remote(current, "dragend") } }
     fun pointer(op: String, dx: Float, dy: Float) { if (!current.demo) current.app.repo.pointer(op, dx.toDouble(), dy.toDouble()) }
+    val shape = RoundedCornerShape(22.dp)
+    val edge = when { dragging -> C.amber; scrolling -> C.cyan; else -> null }
     Box(
-        modifier.clip(RoundedCornerShape(22.dp)).background(C.surface2).border(1.dp, if (dragging) C.amber else C.line, RoundedCornerShape(22.dp))
+        modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0x1AFFFFFF), Color(0x0AFFFFFF))))
+            .border(1.dp, edge?.let { SolidColor(it.copy(alpha = 0.8f)) } ?: Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x0FFFFFFF))), shape)
+            .specular(alpha = 0.45f)
             .pointerInput(on) {
                 if (!on) return@pointerInput
                 val slop = 6.dp.toPx()
                 awaitEachGesture {
                     val first = awaitFirstDown()
                     first.consume()
+                    // Un toque nuevo detiene la inercia anterior, como en un trackpad real.
+                    glide?.cancel(); glide = null
                     val started = SystemClock.uptimeMillis()
                     var travelled = 0f
                     var fingers = 1
                     var longPressChecked = false
+                    val velocity = VelocityTracker()
+                    var cx = 0f; var cy = 0f
                     while (true) {
                         val waitHold = !longPressChecked && fingers == 1 && travelled < slop
                         val event = if (waitHold) withTimeoutOrNull(450L - (SystemClock.uptimeMillis() - started).coerceAtMost(449L)) { awaitPointerEvent() }
@@ -309,15 +334,27 @@ private fun Trackpad(ui: Ui, on: Boolean, modifier: Modifier) {
                             continue
                         }
                         val pressed = event.changes.filter { it.pressed }
-                        fingers = maxOf(fingers, pressed.size)
                         if (pressed.isEmpty()) { event.changes.forEach { it.consume() }; break }
+                        if (pressed.size >= 2 && fingers < 2 && !dragging) {
+                            // Entra el segundo dedo: a partir de aquí el gesto desplaza.
+                            fingers = 2
+                            scrolling = true
+                            velocity.resetTracking()
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        fingers = maxOf(fingers, pressed.size)
+                        // Solo cuentan los dedos que ya estaban apoyados: el que acaba de entrar no aporta movimiento.
+                        val moving = pressed.filter { it.previousPressed }
                         var sx = 0f; var sy = 0f
-                        pressed.forEach { c -> val d = c.positionChange(); sx += d.x; sy += d.y; c.consume() }
-                        sx /= pressed.size; sy /= pressed.size
+                        moving.forEach { c -> val d = c.positionChange(); sx += d.x; sy += d.y }
+                        pressed.forEach { it.consume() }
+                        if (moving.isNotEmpty()) { sx /= moving.size; sy /= moving.size }
+                        cx += sx; cy += sy
+                        velocity.addPosition(event.changes.first().uptimeMillis, Offset(cx, cy))
                         travelled += hypot(sx, sy)
                         if (travelled >= slop && (sx != 0f || sy != 0f)) {
                             val dpx = sx / density; val dpy = sy / density
-                            if (fingers >= 2) pointer("scroll", dpx * 2.2f, dpy * 2.2f)
+                            if (fingers >= 2) pointer("scroll", dpx * ScrollPhysics.GAIN, dpy * ScrollPhysics.GAIN)
                             else {
                                 // Aceleración suave: gestos lentos precisos, gestos rápidos recorren la pantalla.
                                 val boost = current.settings.pointerSpeed * (1f + (abs(dpx) + abs(dpy)).coerceAtMost(24f) / 12f)
@@ -329,11 +366,24 @@ private fun Trackpad(ui: Ui, on: Boolean, modifier: Modifier) {
                     when {
                         dragging -> { dragging = false; remote(current, "dragend") }
                         travelled < slop && SystemClock.uptimeMillis() - started < 350 -> remote(current, if (fingers >= 2) "rightclick" else "click")
+                        fingers >= 2 && travelled >= slop -> {
+                            val v = velocity.calculateVelocity()
+                            val steps = ScrollPhysics.momentum(v.x / density, v.y / density)
+                            if (steps.isNotEmpty()) glide = scope.launch {
+                                try {
+                                    for ((dx, dy) in steps) { pointer("scroll", dx * ScrollPhysics.GAIN, dy * ScrollPhysics.GAIN); delay(ScrollPhysics.FRAME_MS) }
+                                } finally { if (!current.demo) current.app.repo.flushPointer(); scrolling = false }
+                            }
+                        }
                     }
+                    if (glide?.isActive != true) scrolling = false
                 }
             },
         contentAlignment = Alignment.BottomCenter,
     ) {
+        // Riel de desplazamiento: aparece mientras dos dedos mueven la página.
+        if (scrolling) Box(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).width(4.dp).fillMaxHeight(0.55f)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, C.cyan, Color.Transparent)), RoundedCornerShape(2.dp)))
         Text(if (dragging) tr("Arrastrando: levanta el dedo para soltar") else tr("Toque = clic · 2 dedos = desplazar o clic derecho · mantener = arrastrar"),
             color = if (dragging) C.amber else C.text3, fontSize = 11.sp, modifier = Modifier.padding(bottom = 8.dp, start = 8.dp, end = 8.dp), textAlign = TextAlign.Center)
     }

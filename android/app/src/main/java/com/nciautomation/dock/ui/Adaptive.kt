@@ -1,6 +1,11 @@
 package com.nciautomation.dock.ui
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,9 +42,12 @@ fun ChoiceBar(choices: List<Choice>, selected: String, modifier: Modifier = Modi
     val option: @Composable (Choice, Modifier) -> Unit = { c, m ->
         val on = c.id == selected
         val shape = RoundedCornerShape(15.dp)
+        val src = remember { MutableInteractionSource() }
         Column(
-            m.heightIn(min = if (c.note == null) 44.dp else 60.dp).clip(shape).background(if (on) C.cyan else C.surface2)
-                .border(1.5.dp, if (on) C.cyan else C.text3, shape).clickable(role = Role.RadioButton) { onPick(c.id) }
+            m.pressScale(src, 0.96f).heightIn(min = if (c.note == null) 44.dp else 60.dp).clip(shape)
+                .background(if (on) Brush.linearGradient(listOf(C.accentHi, C.cyan)) else Brush.verticalGradient(listOf(Color(0x1FFFFFFF), Color(0x0BFFFFFF))))
+                .border(1.5.dp, if (on) C.cyan else C.text3.copy(alpha = 0.6f), shape)
+                .clickable(src, LocalIndication.current, role = Role.RadioButton) { onPick(c.id) }
                 .semantics { this.selected = on }.padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {

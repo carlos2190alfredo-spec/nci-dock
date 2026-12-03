@@ -15,7 +15,23 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -31,6 +47,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -121,8 +138,17 @@ fun DockRoot(act: MainActivity, app: DockApp) {
     LaunchedEffect(Unit) { while (true) { delay(60_000); night = nightNow() } }
     val palette = if (settings.nightAuto && night) Palettes.night else Palettes.byId(settings.theme)
     if (activePalette != palette) activePalette = palette
+    // Entrada animada: una vez por arranque (no al girar la pantalla) y nunca con las animaciones del sistema apagadas.
+    val ctx = LocalContext.current
+    var introDone by rememberSaveable { mutableStateOf(!motionEnabled(ctx)) }
+    val intro = remember { Animatable(if (introDone) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!introDone) { intro.animateTo(1f, tween(INTRO_MS, easing = LinearEasing)); introDone = true } }
     DockTheme {
         Box(Modifier.fillMaxSize().aurora()) {
+            Box(if (introDone) Modifier.fillMaxSize() else Modifier.fillMaxSize().graphicsLayer {
+                val r = introReveal(intro.value)
+                alpha = r; scaleX = 0.965f + 0.035f * r; scaleY = scaleX; translationY = (1f - r) * 14.dp.toPx()
+            }) {
             when (act.screen) {
                 Screen.Dashboard -> {
                     val snap by app.repo.snapshot.collectAsState()
@@ -138,6 +164,7 @@ fun DockRoot(act: MainActivity, app: DockApp) {
                 Screen.Processes -> ProcessesScreen(act, app)
                 Screen.Setup -> SetupScreen(act, app)
             }
+            }
             if (act.screen != Screen.Pairing && settings.popup) {
                 val live by app.repo.snapshot.collectAsState()
                 val conn by app.repo.conn.collectAsState()
@@ -152,6 +179,7 @@ fun DockRoot(act: MainActivity, app: DockApp) {
                     DecisionPopup(ui, shown) { act.popupDismissed = act.popupDismissed + shown.id; act.popupSelected = null }
                 }
             }
+            if (act.screen == Screen.Dashboard || act.screen == Screen.Demo) UpdatePrompt(act, app)
             act.pendingPair?.let { PairLinkDialog(act, app, it) }
             DialogHost()
             val toast by app.repo.toast.collectAsState()
@@ -162,6 +190,7 @@ fun DockRoot(act: MainActivity, app: DockApp) {
                     Text(
                         (if (t.ok) "✓ " else "⚠ ") + t.text, color = if (t.ok) C.onSolid else C.text, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.TopCenter).padding(10.dp)
+                            .glow(if (t.ok) C.cyan else C.red, 14.dp, spread = 8.dp, strength = 0.6f)
                             .background(if (t.ok) C.text else C.redDim, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 11.dp),
                     )
                 }
@@ -171,6 +200,7 @@ fun DockRoot(act: MainActivity, app: DockApp) {
                 if (settings.ambient && dashboard) AmbientScreen(app, settings)
                 else Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
             }
+            if (!introDone) IntroOverlay(intro.value)
         }
     }
 }
@@ -205,7 +235,12 @@ fun DockShell(ui: Ui) {
         if (ui.stale) ConnectionBanner(ui.conn, ui.app) else TrustWarning(ui)
         // En «Control» el deslizamiento pertenece al trackpad: se cambia de página con la barra.
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), userScrollEnabled = pages.getOrNull(pager.currentPage) != "control") { i ->
-            Box(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
+            // Profundidad al cambiar de página: la que se va se aleja y se atenúa un poco.
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                val off = kotlin.math.abs((pager.currentPage - i) + pager.currentPageOffsetFraction).coerceAtMost(1f)
+                val s = 1f - 0.05f * off
+                scaleX = s; scaleY = s; alpha = 1f - 0.45f * off
+            }.padding(horizontal = 10.dp)) {
                 when (pages.getOrNull(i)) {
                     "inicio" -> HomePage(ui, selected, onSelect = { selected = it }, goTo = ::goTo)
                     "agentes" -> AgentsPage(ui) { id -> ui.act.popupDismissed = ui.act.popupDismissed - id; ui.act.popupSelected = id; selected = id; goTo("inicio") }
@@ -272,23 +307,47 @@ fun NavBar(ui: Ui, pages: List<String>, current: Int, onPage: (Int) -> Unit, onD
     Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         LinkStatus(ui, Modifier.weight(1f), onMaintenance)
         Row(
-            Modifier.height(48.dp).background(C.surface.copy(alpha = 0.82f), RoundedCornerShape(24.dp)).border(1.dp, C.line, RoundedCornerShape(24.dp)).padding(horizontal = 4.dp),
+            Modifier.height(48.dp).background(Brush.verticalGradient(listOf(C.surface.copy(alpha = 0.92f), C.surface.copy(alpha = 0.78f))), RoundedCornerShape(24.dp))
+                .border(1.dp, Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x10FFFFFF))), RoundedCornerShape(24.dp)).specular(alpha = 0.4f)
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             pages.forEachIndexed { i, id ->
                 val info = PAGE_INFO.getValue(id)
-                val on = i == current
-                Row(
-                    Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) C.text else Color.Transparent).clickable { onPage(i) }
-                        .padding(horizontal = if (on) 12.dp else 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(info.icon, if (on) C.onSolid else C.text2, 20.dp)
-                    if (on) { Spacer(Modifier.width(6.dp)); Text(tr(info.title), color = C.onSolid, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
-                }
+                NavPill(info.icon, tr(info.title), i == current) { onPage(i) }
             }
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { NavActions(ui, onDecision) }
+    }
+}
+
+/** Página de la barra horizontal. La elegida se ilumina con el acento y muestra su nombre con una transición corta. */
+@Composable
+private fun NavPill(icon: String, label: String, on: Boolean, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val k by animateFloatAsState(if (on) 1f else 0f, tween(240), label = "nav")
+    val shape = RoundedCornerShape(20.dp)
+    val hi = C.accentHi; val acc = C.cyan
+    Row(
+        Modifier.pressScale(src, 0.92f).height(40.dp)
+            .drawBehind {
+                if (k > 0.01f) {
+                    val r = CornerRadius(20.dp.toPx())
+                    // Halo y relleno del acento: aparecen con la selección.
+                    for (g in 1..4) {
+                        val grow = g * 2.2.dp.toPx()
+                        drawRoundRect(acc.copy(alpha = 0.10f * k * (1f - g / 5f)), Offset(-grow, -grow), Size(size.width + grow * 2, size.height + grow * 2),
+                            CornerRadius(r.x + grow), style = Stroke(2.6.dp.toPx()))
+                    }
+                    drawRoundRect(Brush.linearGradient(listOf(hi, acc)), cornerRadius = r, alpha = k)
+                }
+            }
+            .clip(shape).clickable(src, LocalIndication.current, role = Role.Tab, onClick = onClick).semantics { selected = on }
+            .padding(horizontal = 11.dp).animateContentSize(spring(dampingRatio = 0.8f, stiffness = 500f)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, lerp(C.text2, C.onSolid, k), 20.dp)
+        if (on) { Spacer(Modifier.width(6.dp)); Text(label, color = C.onSolid, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.alpha(k)) }
     }
 }
 
@@ -304,8 +363,8 @@ fun NavDock(pages: List<String>, current: Int, onPage: (Int) -> Unit, onMore: ()
     val overflow = pages.size > NAV_FIXED + 1
     val shown = if (overflow) NAV_FIXED else pages.size
     val shape = RoundedCornerShape(32.dp)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(64.dp).background(C.surface.copy(alpha = 0.86f), shape)
-        .border(1.dp, C.line, shape).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(64.dp).background(C.surface.copy(alpha = 0.88f), shape)
+        .border(1.dp, Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x10FFFFFF))), shape).specular(alpha = 0.4f).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         pages.take(shown).forEachIndexed { i, id ->
             val info = PAGE_INFO.getValue(id)
             NavSlot(info.icon, tr(info.title), i == current, Modifier.weight(1f)) { onPage(i) }
@@ -319,8 +378,10 @@ fun NavDock(pages: List<String>, current: Int, onPage: (Int) -> Unit, onMore: ()
 
 @Composable
 private fun NavSlot(icon: String, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(27.dp)).background(if (on) C.text else Color.Transparent)
-        .clickable(role = Role.Tab, onClick = onClick).semantics { selected = on },
+    val src = remember { MutableInteractionSource() }
+    Column(modifier.fillMaxHeight().pressScale(src, 0.94f).clip(RoundedCornerShape(27.dp))
+        .background(if (on) Brush.linearGradient(listOf(C.accentHi, C.cyan)) else SolidColor(Color.Transparent))
+        .clickable(src, LocalIndication.current, role = Role.Tab, onClick = onClick).semantics { selected = on },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(icon, if (on) C.onSolid else C.text2, 22.dp)
         Text(label, color = if (on) C.onSolid else C.text2, fontSize = 11.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
@@ -696,6 +757,46 @@ fun ProcessesScreen(act: MainActivity, app: DockApp) {
                     Text("${p.memoryMB.toInt()} MB", color = C.text2, fontSize = 16.sp, style = Tabular, modifier = Modifier.width(if (isPortrait()) 72.dp else 100.dp))
                 }
             }
+        }
+    }
+}
+
+/**
+ * Aviso de versión nueva dentro del propio dock: descargar, comprobar la huella e instalar sin salir a GitHub.
+ * Aparece solo con la app en pantalla; «Más tarde» lo oculta hasta la próxima vez que se abra la app.
+ */
+@Composable
+fun UpdatePrompt(act: MainActivity, app: DockApp) {
+    val st by app.updates.state.collectAsState()
+    val info = st.newer ?: return
+    if (act.updateDismissed == info.version) return
+    val busy = st is com.nciautomation.dock.data.UpdateState.Downloading
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}, contentAlignment = Alignment.Center) {
+        Panel(Modifier.widthIn(max = 460.dp).padding(16.dp), accent = C.green, pad = 18.dp) {
+            Text(tr("Hay una versión nueva"), color = C.green, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
+            Text("NCI Dock ${info.version}", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp))
+            if (info.notes.isNotBlank()) Text(info.notes, color = C.text2, fontSize = 14.sp, maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.height(14.dp))
+            when (val s = st) {
+                is com.nciautomation.dock.data.UpdateState.Downloading -> {
+                    Text(tr("Descargando {0} · {1} %", s.info.version, s.percent), color = C.cyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).background(Color(0x1FFFFFFF), CircleShape)) {
+                        Box(Modifier.fillMaxWidth(s.percent / 100f).height(6.dp).background(C.cyan, CircleShape))
+                    }
+                }
+                is com.nciautomation.dock.data.UpdateState.Ready -> {
+                    Text(tr("Descargada y verificada. Android te pedirá confirmar la instalación; tus datos y el emparejamiento se conservan."), color = C.text2, fontSize = 14.sp)
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton(tr("Más tarde"), Modifier.weight(1f)) { act.updateDismissed = info.version }
+                        PrimaryButton(tr("Instalar ahora"), Modifier.weight(1.4f), color = C.green) { app.updates.install() }
+                    }
+                }
+                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(tr("Más tarde"), Modifier.weight(1f)) { act.updateDismissed = info.version }
+                    PrimaryButton(tr("Descargar"), Modifier.weight(1.4f), color = C.green) { app.updates.download() }
+                }
+            }
+            if (busy) SecondaryButton(tr("Más tarde"), Modifier.padding(top = 10.dp).fillMaxWidth(), compact = true) { act.updateDismissed = info.version }
         }
     }
 }

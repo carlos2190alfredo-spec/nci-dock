@@ -5,22 +5,33 @@ package com.nciautomation.dock.ui
 import androidx.compose.ui.draw.clip
 import com.nciautomation.dock.data.trMark
 import com.nciautomation.dock.data.tr
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nciautomation.dock.R
 
-/** Dirección «B · Cristal». Un tema define fondo, aurora y acento; ámbar y rojo conservan su significado. */
+/** Dirección «Prisma» (evolución de Cristal). Un tema define fondo, aurora y acento; ámbar y rojo conservan su significado. */
 data class Palette(
     val id: String, val name: String, val accent: Color, val bg: Color, val aurora: List<Color>,
     val text: Color = Color(0xFFF4F6FF), val text2: Color = Color(0xFFB9BED3), val text3: Color = Color(0xFF8A90A8),
@@ -57,13 +69,13 @@ data class Palette(
 
 object Palettes {
     val all = listOf(
-        Palette("hielo", trMark("Hielo"), Color(0xFF8FD8FF), Color(0xFF090B16), listOf(Color(0x6B30C4D6), Color(0x756C56E8), Color(0x47D052A0))),
-        Palette("violeta", trMark("Violeta"), Color(0xFFC3B2FF), Color(0xFF0C0916), listOf(Color(0x707C4DE8), Color(0x66B14BD0), Color(0x473C5BE0))),
-        Palette("menta", trMark("Menta"), Color(0xFF8EF0C8), Color(0xFF06100F), listOf(Color(0x6620B58A), Color(0x592878C8), Color(0x3D8AD05A))),
-        Palette("rosa", trMark("Rosa"), Color(0xFFFFADD0), Color(0xFF110913), listOf(Color(0x66D84E92), Color(0x59704BE0), Color(0x40E88A50))),
+        Palette("hielo", trMark("Hielo"), Color(0xFF8FD8FF), Color(0xFF07080F), listOf(Color(0x8030C4D6), Color(0x8C6C56E8), Color(0x52D052A0))),
+        Palette("violeta", trMark("Violeta"), Color(0xFFC3B2FF), Color(0xFF0A0812), listOf(Color(0x857C4DE8), Color(0x7AB14BD0), Color(0x543C5BE0))),
+        Palette("menta", trMark("Menta"), Color(0xFF8EF0C8), Color(0xFF050D0C), listOf(Color(0x7A20B58A), Color(0x6B2878C8), Color(0x478AD05A))),
+        Palette("rosa", trMark("Rosa"), Color(0xFFFFADD0), Color(0xFF0E0710), listOf(Color(0x7AD84E92), Color(0x6B704BE0), Color(0x4AE88A50))),
     )
     /** Noche cálida: casi sin azul, para trabajar tarde. */
-    val night = Palette("noche", trMark("Noche cálida"), Color(0xFFFFBE8F), Color(0xFF0C0805), listOf(Color(0x40B4531E), Color(0x33803010), Color(0x2E9A6A20)),
+    val night = Palette("noche", trMark("Noche cálida"), Color(0xFFFFBE8F), Color(0xFF0A0604), listOf(Color(0x4DB4531E), Color(0x3D803010), Color(0x369A6A20)),
         text = Color(0xFFF3E2D0), text2 = Color(0xFFC2AA95), text3 = Color(0xFF93806F), solid = Color(0xFF1D1510))
     fun byId(id: String) = all.firstOrNull { it.id == id } ?: all[0]
 }
@@ -88,6 +100,8 @@ object C {
     val redDim = Color(0xFF3B1C22)
     val green = Color(0xFF8EF0C8)
     val onSolid = Color(0xFF10142A)
+    /** Acento aclarado: parte alta de los degradados de selección. */
+    val accentHi get() = lerp(activePalette.accent, Color.White, 0.38f)
 }
 
 private fun manrope(w: Int) = Font(R.font.manrope, weight = FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
@@ -116,7 +130,7 @@ fun DockTheme(content: @Composable () -> Unit) {
     }
 }
 
-/** Fondo de aurora estático: tres degradados radiales cacheados. Sin desenfoque ni animación. */
+/** Fondo de aurora estático: tres degradados radiales cacheados y un velo inferior. Sin desenfoque ni animación. */
 fun Modifier.aurora(): Modifier = drawWithCache {
     val p = activePalette
     val spots = listOf(
@@ -124,22 +138,63 @@ fun Modifier.aurora(): Modifier = drawWithCache {
         Triple(Offset(size.width * 0.93f, size.height * 0.05f), size.width * 0.52f, p.aurora[1]),
         Triple(Offset(size.width * 0.62f, size.height * 1.18f), size.width * 0.48f, p.aurora[2]),
     ).map { (c, r, color) -> Brush.radialGradient(listOf(color, Color.Transparent), center = c, radius = r) }
+    // Velo inferior: más contraste para la barra de páginas sin oscurecer los paneles.
+    val veil = Brush.verticalGradient(listOf(Color.Transparent, p.bg.copy(alpha = 0.55f)), startY = size.height * 0.62f, endY = size.height)
     onDrawBehind {
         drawRect(p.bg)
         spots.forEach { drawRect(it) }
+        drawRect(veil)
     }
+}
+
+/**
+ * Halo alrededor de una forma redondeada: anillos concéntricos que se desvanecen hacia fuera. Imita el desenfoque
+ * sin `RenderEffect` (que el Redmi 9C, Android 10, no tiene) y sin capas extra.
+ */
+fun Modifier.glow(color: Color, corner: Dp, spread: Dp = 9.dp, strength: Float = 1f): Modifier = drawBehind {
+    val steps = 6
+    val stepPx = spread.toPx() / steps
+    for (i in 1..steps) {
+        val grow = stepPx * i
+        val a = 0.16f * strength * (1f - i / (steps + 1f)) * (1f - i / (steps + 1f))
+        drawRoundRect(
+            color.copy(alpha = a), topLeft = Offset(-grow, -grow), size = Size(size.width + grow * 2, size.height + grow * 2),
+            cornerRadius = CornerRadius(corner.toPx() + grow), style = Stroke(stepPx * 1.15f),
+        )
+    }
+}
+
+/** Filo especular: una línea de luz en el borde superior que se apaga hacia los lados. */
+fun Modifier.specular(tint: Color = Color.White, alpha: Float = 0.62f): Modifier = drawWithCache {
+    val line = Brush.horizontalGradient(listOf(Color.Transparent, tint.copy(alpha = alpha), Color.Transparent), startX = size.width * 0.14f, endX = size.width * 0.86f)
+    onDrawWithContent {
+        drawContent()
+        drawLine(line, Offset(size.width * 0.14f, 0.6f), Offset(size.width * 0.86f, 0.6f), strokeWidth = 1.2f)
+    }
+}
+
+/** Escala breve al pulsar: confirma el toque antes de que llegue la respuesta del Mac. */
+fun Modifier.pressScale(source: MutableInteractionSource, pressed: Float = 0.955f): Modifier = composed {
+    val down by source.collectIsPressedAsState()
+    val s by animateFloatAsState(if (down) pressed else 1f, spring(dampingRatio = 0.55f, stiffness = 900f), label = "press")
+    graphicsLayer { scaleX = s; scaleY = s }
 }
 
 private val GlassShape = RoundedCornerShape(22.dp)
 
-/** Panel «de cristal»: degradado translúcido y filo de luz superior. */
+/** Panel «de cristal»: degradado translúcido en tres tramos, filo de luz superior y, con acento, halo del color. */
 @Composable
 fun Panel(modifier: Modifier = Modifier, accent: Color? = null, pad: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
-    val fill = if (accent != null) Brush.linearGradient(listOf(accent.copy(alpha = 0.18f), Color(0x0DFFFFFF)))
-    else Brush.linearGradient(listOf(Color(0x1DFFFFFF), Color(0x0BFFFFFF)))
-    val edge = if (accent != null) Brush.verticalGradient(listOf(accent.copy(alpha = 0.75f), accent.copy(alpha = 0.35f)))
-    else Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x14FFFFFF)))
-    Column(modifier.background(fill, GlassShape).border(1.dp, edge, GlassShape).padding(pad), content = content)
+    val fill = if (accent != null) Brush.linearGradient(listOf(accent.copy(alpha = 0.20f), Color(0x0BFFFFFF), Color(0x12FFFFFF)))
+    else Brush.linearGradient(listOf(Color(0x21FFFFFF), Color(0x09FFFFFF), Color(0x11FFFFFF)))
+    val edge = if (accent != null) Brush.verticalGradient(listOf(accent.copy(alpha = 0.80f), accent.copy(alpha = 0.32f)))
+    else Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x12FFFFFF)))
+    Column(
+        modifier.then(if (accent != null) Modifier.glow(accent, 22.dp) else Modifier)
+            .background(fill, GlassShape).border(1.dp, edge, GlassShape).specular(accent ?: Color.White, if (accent != null) 0.85f else 0.55f)
+            .padding(pad),
+        content = content,
+    )
 }
 
 @Composable
@@ -153,7 +208,8 @@ fun Dot(color: Color, size: Dp = 10.dp) = Box(Modifier.size(size).background(col
 @Composable
 fun StatusPill(text: String, color: Color, icon: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.background(color.copy(alpha = 0.14f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier.background(color.copy(alpha = 0.14f), RoundedCornerShape(50)).border(1.dp, color.copy(alpha = 0.28f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(icon, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -161,21 +217,31 @@ fun StatusPill(text: String, color: Color, icon: String, modifier: Modifier = Mo
     }
 }
 
+private val ButtonShape = RoundedCornerShape(15.dp)
+
+/** Acción principal: degradado vertical del color (más claro arriba), sombra de luz y escala al pulsar. */
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, color: Color = C.text, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(
-        onClick, modifier.defaultMinSize(minHeight = 48.dp), enabled = enabled, shape = RoundedCornerShape(15.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = C.onSolid, disabledContainerColor = C.surface2, disabledContentColor = C.text3),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    val src = remember { MutableInteractionSource() }
+    val fill = if (enabled) Brush.verticalGradient(listOf(lerp(color, Color.White, 0.22f), color)) else SolidColor(C.surface2)
+    Box(
+        modifier.pressScale(src).defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .then(if (enabled) Modifier.glow(color, 15.dp, spread = 7.dp, strength = 0.8f) else Modifier)
+            .clip(ButtonShape).background(fill)
+            .clickable(src, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, color = if (enabled) C.onSolid else C.text3) }
 }
 
 @Composable
 fun SecondaryButton(text: String, modifier: Modifier = Modifier, color: Color = C.text, compact: Boolean = false, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
     Box(
-        modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).background(C.surface2, RoundedCornerShape(15.dp))
-            .border(1.dp, C.line, RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp))
-            .clickable(onClick = onClick).padding(horizontal = if (compact) 6.dp else 16.dp, vertical = 8.dp),
+        modifier.pressScale(src).defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).clip(ButtonShape)
+            .background(Brush.verticalGradient(listOf(Color(0x1FFFFFFF), Color(0x0DFFFFFF))))
+            .border(1.dp, Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x14FFFFFF))), ButtonShape)
+            .clickable(src, LocalIndication.current, role = Role.Button, onClick = onClick).padding(horizontal = if (compact) 6.dp else 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = color, fontSize = if (compact) 15.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }

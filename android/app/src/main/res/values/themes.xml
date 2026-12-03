@@ -5,6 +5,6 @@
         <item name="android:navigationBarColor">@color/graphite</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28" xmlns:tools="http://schemas.android.com/tools">shortEdges</item>
     </style>
-    <color name="graphite">#FF111316</color>
+    <color name="graphite">#FF07080F</color>
     <color name="cyan">#FF22D3EE</color>
 </resources>

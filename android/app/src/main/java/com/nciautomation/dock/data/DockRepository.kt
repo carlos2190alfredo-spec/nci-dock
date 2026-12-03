@@ -304,8 +304,12 @@ class DockRepository(private val ctx: Context, private val settings: SettingsSto
 
     @Synchronized fun flushPointer() {
         if (moveX == 0.0 && moveY == 0.0) return
-        if (_conn.value.link == Link.CONNECTED) outbox.trySend(ClientCommand("remote", op = moveOp, dx = moveX, dy = moveY))
-        moveX = 0.0; moveY = 0.0
+        // El Mac desplaza en píxeles enteros: se envía la parte entera y la fracción espera al siguiente envío,
+        // así los gestos lentos no se pierden por redondeo.
+        val (sx, rx) = if (moveOp == "scroll") wholeAndRest(moveX) else moveX to 0.0
+        val (sy, ry) = if (moveOp == "scroll") wholeAndRest(moveY) else moveY to 0.0
+        if ((sx != 0.0 || sy != 0.0) && _conn.value.link == Link.CONNECTED) outbox.trySend(ClientCommand("remote", op = moveOp, dx = sx, dy = sy))
+        moveX = rx; moveY = ry
     }
 
     fun requestProcesses() { _processes.value = null; send(ClientCommand("processes")) }
@@ -434,3 +438,6 @@ class DockRepository(private val ctx: Context, private val settings: SettingsSto
         nudge()
     }
 }
+
+/** Parte entera (hacia cero) y resto de un desplazamiento. */
+internal fun wholeAndRest(v: Double): Pair<Double, Double> { val w = kotlin.math.truncate(v); return w to (v - w) }
