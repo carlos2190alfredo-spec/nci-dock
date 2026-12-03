@@ -55,6 +55,13 @@ object Alerts {
         return null to sent
     }
 
+    /** Sesiones que acaban de terminar (sea cual sea la duración del turno). [seen] evita repetir. */
+    fun finishedNow(agents: List<AgentSession>, macNow: Double, seen: MutableSet<String>): List<AgentSession> =
+        agents.filter { a ->
+            val done = a.doneAt ?: return@filter false
+            a.state == "finished" && macNow - done in -60.0..30.0 && seen.add("${a.key}|$done")
+        }
+
     /** Turnos largos recién terminados. [seen] evita repetir el aviso. */
     fun finishedTurns(agents: List<AgentSession>, minSeconds: Int, macNow: Double, seen: MutableSet<String>): List<AgentSession> {
         if (minSeconds <= 0) return emptyList()

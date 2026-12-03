@@ -73,12 +73,22 @@ class DockApp : Application() {
     private fun watchUpdates() {
         if (!updates.configured) return
         scope.launch {
-            kotlinx.coroutines.delay(20_000)
+            kotlinx.coroutines.delay(3_000)
             while (true) {
-                if (settings.state.value.updateChecks) updates.check()
+                checkUpdatesNow()
                 kotlinx.coroutines.delay(12 * 3600_000L)
             }
         }
+    }
+
+    private var lastUpdateCheck = 0L
+    /** Al abrir el dock se busca de inmediato (como mucho cada 5 min, para no repetir al volver de otra app). */
+    fun checkUpdatesNow(force: Boolean = false) {
+        if (!updates.configured || !settings.state.value.updateChecks) return
+        val now = System.currentTimeMillis()
+        if (!force && now - lastUpdateCheck < 5 * 60_000L) return
+        lastUpdateCheck = now
+        updates.check()
     }
 
     fun createChannels() {
@@ -103,6 +113,7 @@ class DockApp : Application() {
                 // Con el permiso «Mostrar sobre otras apps», Android permite traer el dock al frente desde segundo plano.
                 val cfg = settings.state.value
                 if (background && cfg.popup && cfg.popupOverApps && fresh.any { it.kind != "idle" } && android.provider.Settings.canDrawOverlays(this@DockApp)) {
+                    returnAfterDecision = true
                     try {
                         startActivity(Intent(this@DockApp, MainActivity::class.java)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
@@ -114,6 +125,9 @@ class DockApp : Application() {
                     if (r.kind == "idle") notify(r.id.hashCode(), CH_AGENT, "${if (r.agent == "claude") "Claude" else "Codex"} · ${r.project}", tr("{0}. Abre el dock para ver el detalle.", r.title))
                     else com.nciautomation.dock.notif.DecisionNotifier.post(this@DockApp, r)
                 }
+                // Sesión terminada: con otra app delante, aviso flotante de 3 s (solo «Sesión finalizada» y el nombre).
+                val ended = Alerts.finishedNow(snap.agents, System.currentTimeMillis() / 1000.0 + conn.clockOffsetSec, seenFinished)
+                if (background && cfg.popupOverApps) ended.forEach { com.nciautomation.dock.notif.FloatingNotice.show(this@DockApp, tr("Sesión finalizada"), it.project) }
                 usageAndDoneAlerts(snap, System.currentTimeMillis() / 1000.0 + conn.clockOffsetSec, conn.clockOffsetSec)
                 TimerAlarms.sync(this@DockApp, snap.timers, conn.clockOffsetSec)
                 snap.timers.filter { it.state == "finished" && it.alertOn != "mac" && System.currentTimeMillis() / 1000.0 + conn.clockOffsetSec - it.updatedAt < 120 }
@@ -125,6 +139,9 @@ class DockApp : Application() {
     /** La pantalla principal lo observa para salir del modo atenuado cuando hay un aviso. */
     val alertPulse = kotlinx.coroutines.flow.MutableStateFlow(0L)
     private val seenTurns = mutableSetOf<String>()
+    private val seenFinished = mutableSetOf<String>()
+    /** El dock se trajo al frente desde otra app para una decisión: al responder, vuelve a esa app. */
+    @Volatile var returnAfterDecision = false
     private val batteryState by lazy { getSharedPreferences("battery", Context.MODE_PRIVATE) }
     private val sentLimits by lazy { getSharedPreferences("alerts", Context.MODE_PRIVATE) }
 

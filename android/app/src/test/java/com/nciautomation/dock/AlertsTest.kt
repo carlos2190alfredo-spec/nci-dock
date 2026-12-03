@@ -59,4 +59,12 @@ class AlertsTest {
         assertEquals(1, Alerts.finishedTurns(listOf(agent(900.0, now)), 180, now, seen).size)
         assertTrue(Alerts.finishedTurns(listOf(agent(900.0, now)), 180, now, seen).isEmpty())
     }
+
+    @Test fun sesionTerminadaAvisaUnaVezSinImportarLaDuracion() {
+        val seen = mutableSetOf<String>()
+        assertTrue(Alerts.finishedNow(listOf(agent(5.0, now - 600)), now, seen).isEmpty())
+        assertTrue(Alerts.finishedNow(listOf(agent(5.0, now, "working")), now, seen).isEmpty())
+        assertEquals(1, Alerts.finishedNow(listOf(agent(null, now)), now, seen).size)
+        assertTrue(Alerts.finishedNow(listOf(agent(null, now)), now, seen).isEmpty())
+    }
 }

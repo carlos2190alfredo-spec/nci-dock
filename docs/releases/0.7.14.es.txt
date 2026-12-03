@@ -1,0 +1,4 @@
+NCI Dock 0.7.14
+- Al responder una solicitud de Claude o Codex desde otra app, la ventana se cierra y sigues en la app que usabas (ya no se queda el dock abierto).
+- Cuando termina una sesión aparece un aviso flotante de 3 segundos con "Sesión finalizada" y el nombre de la sesión (requiere "Mostrar sobre otras apps").
+- Al abrir el dock, si hay una actualización, sale una ventana pequeña con los botones "Descargar" y "Después".

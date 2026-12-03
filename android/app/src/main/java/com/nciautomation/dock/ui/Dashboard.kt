@@ -173,6 +173,7 @@ fun DockRoot(act: MainActivity, app: DockApp) {
                 val ui = Ui(act, app, if (isDemo) demoSnap else live, if (isDemo) ConnState(Link.CONNECTED, "Demo", System.currentTimeMillis()) else conn, settings, isDemo)
                 val open = ui.popupCandidates().filter { it.id !in act.popupDismissed }
                 val shown = open.firstOrNull { it.id == act.popupSelected } ?: open.firstOrNull()
+                LaunchedEffect(shown != null) { act.onDecisionVisible(shown != null) }
                 if (shown != null && (!ui.stale)) {
                     // La solicitud mostrada se fija: otra nueva no la sustituye bajo el dedo.
                     LaunchedEffect(shown.id) { act.popupSelected = shown.id }
@@ -769,13 +770,13 @@ fun ProcessesScreen(act: MainActivity, app: DockApp) {
 fun UpdatePrompt(act: MainActivity, app: DockApp) {
     val st by app.updates.state.collectAsState()
     val info = st.newer ?: return
-    if (act.updateDismissed == info.version) return
+    if (act.updateDismissed == info.version || act.decisionShown) return
     val busy = st is com.nciautomation.dock.data.UpdateState.Downloading
     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}, contentAlignment = Alignment.Center) {
-        Panel(Modifier.widthIn(max = 460.dp).padding(16.dp), accent = C.green, pad = 18.dp) {
-            Text(tr("Hay una versión nueva"), color = C.green, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
-            Text("NCI Dock ${info.version}", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp))
-            if (info.notes.isNotBlank()) Text(info.notes, color = C.text2, fontSize = 14.sp, maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        Panel(Modifier.widthIn(max = 380.dp).padding(16.dp), accent = C.green, pad = 18.dp) {
+            Text(tr("Hay una actualización disponible"), color = C.green, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
+            Text("NCI Dock ${info.version}", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp))
+            if (info.notes.isNotBlank()) Text(info.notes, color = C.text2, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(14.dp))
             when (val s = st) {
                 is com.nciautomation.dock.data.UpdateState.Downloading -> {
@@ -787,16 +788,16 @@ fun UpdatePrompt(act: MainActivity, app: DockApp) {
                 is com.nciautomation.dock.data.UpdateState.Ready -> {
                     Text(tr("Descargada y verificada. Android te pedirá confirmar la instalación; tus datos y el emparejamiento se conservan."), color = C.text2, fontSize = 14.sp)
                     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton(tr("Más tarde"), Modifier.weight(1f)) { act.updateDismissed = info.version }
+                        SecondaryButton(tr("Después"), Modifier.weight(1f)) { act.updateDismissed = info.version }
                         PrimaryButton(tr("Instalar ahora"), Modifier.weight(1.4f), color = C.green) { app.updates.install() }
                     }
                 }
                 else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton(tr("Más tarde"), Modifier.weight(1f)) { act.updateDismissed = info.version }
+                    SecondaryButton(tr("Después"), Modifier.weight(1f)) { act.updateDismissed = info.version }
                     PrimaryButton(tr("Descargar"), Modifier.weight(1.4f), color = C.green) { app.updates.download() }
                 }
             }
-            if (busy) SecondaryButton(tr("Más tarde"), Modifier.padding(top = 10.dp).fillMaxWidth(), compact = true) { act.updateDismissed = info.version }
+            if (busy) SecondaryButton(tr("Después"), Modifier.padding(top = 10.dp).fillMaxWidth(), compact = true) { act.updateDismissed = info.version }
         }
     }
 }

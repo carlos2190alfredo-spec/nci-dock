@@ -40,6 +40,34 @@ class MainActivity : ComponentActivity() {
     var popupDismissed by mutableStateOf(setOf<String>())
     /** Versión cuyo aviso de actualización se cerró con «Más tarde» (vuelve a salir al abrir la app otra vez). */
     var updateDismissed by mutableStateOf<String?>(null)
+    /** Hay una decisión de agente a la vista (el aviso de actualización espera). */
+    var decisionShown by mutableStateOf(false)
+    private var decisionSeen = false
+    private var stoppedAt = 0L
+
+    /**
+     * Se llama cuando aparece o desaparece la ventana de decisión. Si el dock vino al frente por ella desde otra app
+     * y ya no queda ninguna, se manda el dock atrás: la persona sigue en la app que estaba usando.
+     */
+    fun onDecisionVisible(v: Boolean) {
+        decisionShown = v
+        if (v) { decisionSeen = true; return }
+        if (decisionSeen && app.returnAfterDecision) { app.returnAfterDecision = false; decisionSeen = false; moveTaskToBack(true) }
+        else decisionSeen = false
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Volver a abrir el dock tras un rato fuera vuelve a mostrar el aviso de actualización.
+        if (stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > 30_000L && !app.returnAfterDecision) updateDismissed = null
+        app.checkUpdatesNow()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        stoppedAt = System.currentTimeMillis()
+        if (!isChangingConfigurations) app.returnAfterDecision = false
+    }
     /** Enlace de emparejamiento recibido: no se usa hasta que la persona lo confirma. */
     var pendingPair by mutableStateOf<com.nciautomation.dock.data.PairLink?>(null)
     private var lastTouch = System.currentTimeMillis()

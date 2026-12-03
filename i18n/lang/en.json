@@ -1035,9 +1035,11 @@
   "Codex solo espera al dock cuando el Mac está inactivo. Respóndela en {0}.{1}": "Codex only waits for the dock when the Mac is idle. Answer it in {0}.{1}",
   "Pasaron 10 minutos esperando aquí. Respóndela en {0}.{1}": "10 minutes passed waiting here. Answer it in {0}.{1}",
   "{0} dejó de esperar aquí (la respondiste allí o se canceló). Si el diálogo sigue abierto, respóndelo en {0}.{1}": "{0} stopped waiting here (you answered it there or it was cancelled). If the dialog is still open, answer it in {0}.{1}",
-  "Hay una versión nueva": "A new version is available",
   "Descargada y verificada. Android te pedirá confirmar la instalación; tus datos y el emparejamiento se conservan.": "Downloaded and verified. Android will ask you to confirm the installation; your data and pairing are kept.",
   "Instalar ahora": "Install now",
   "Toca «Instalar ahora» y confirma en Android. No hace falta desinstalar. Si falla, ábrela en Descargas: «{0}».": "Tap “Install now” and confirm in Android. No need to uninstall. If it fails, open it in Downloads: “{0}”.",
-  "Se escribe en el Mac al instante · Intro = Intro": "Typed on the Mac instantly · Enter = Enter"
+  "Se escribe en el Mac al instante · Intro = Intro": "Typed on the Mac instantly · Enter = Enter",
+  "Sesión finalizada": "Session finished",
+  "Después": "Later",
+  "Hay una actualización disponible": "An update is available"
 }
