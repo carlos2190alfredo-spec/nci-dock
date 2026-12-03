@@ -15,5 +15,5 @@ Dirección elegida por el usuario entre tres (bocetos en `conceptos/`: A Órbita
 | Iconos | Propios, rejilla de 24, trazo 1,8 (`Graphics.kt`) |
 | Gráficas | Solo datos reales: historial de CPU y red, núcleos, memoria, batería, disco, actividad de agentes |
 | Táctil | Controles principales de 48 dp o más |
-| Movimiento | Entrada animada (1,6 s, se omite sin animaciones del sistema), paso entre páginas con profundidad, escala al pulsar e inercia del desplazamiento |
+| Movimiento | Entrada animada (3,65 s, se omite sin animaciones del sistema), paso entre páginas con profundidad, escala al pulsar e inercia del desplazamiento |
 

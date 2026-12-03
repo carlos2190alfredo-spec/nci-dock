@@ -403,8 +403,6 @@
   "Escritorio ▶": "Desktop ▶",
   "Arrastrando: levanta el dedo para soltar": "Dragging: lift your finger to release",
   "Toque = clic · 2 dedos = desplazar o clic derecho · mantener = arrastrar": "Tap = click · 2 fingers = scroll or right click · hold = drag",
-  "Escribe y envía a la ventana activa del Mac": "Type and send to the active window on the Mac",
-  "Escribir": "Type",
   "Borrar ⌫": "Delete ⌫",
   "Tab ⇥": "Tab ⇥",
   "Copiar": "Copy",
@@ -1040,5 +1038,6 @@
   "Hay una versión nueva": "A new version is available",
   "Descargada y verificada. Android te pedirá confirmar la instalación; tus datos y el emparejamiento se conservan.": "Downloaded and verified. Android will ask you to confirm the installation; your data and pairing are kept.",
   "Instalar ahora": "Install now",
-  "Toca «Instalar ahora» y confirma en Android. No hace falta desinstalar. Si falla, ábrela en Descargas: «{0}».": "Tap “Install now” and confirm in Android. No need to uninstall. If it fails, open it in Downloads: “{0}”."
+  "Toca «Instalar ahora» y confirma en Android. No hace falta desinstalar. Si falla, ábrela en Descargas: «{0}».": "Tap “Install now” and confirm in Android. No need to uninstall. If it fails, open it in Downloads: “{0}”.",
+  "Se escribe en el Mac al instante · Intro = Intro": "Typed on the Mac instantly · Enter = Enter"
 }

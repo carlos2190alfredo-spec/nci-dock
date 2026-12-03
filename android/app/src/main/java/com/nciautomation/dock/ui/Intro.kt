@@ -34,10 +34,10 @@ import com.nciautomation.dock.R
 
 /**
  * Entrada de la app: el símbolo aparece con un pulso de luz, un destello lo recorre, la marca se asienta y el
- * tablero sube detrás mientras el velo se disuelve. Dura [INTRO_MS], no bloquea los toques y no se muestra si
+ * tablero sube detrás mientras el velo se disuelve. Dura [INTRO_MS] (3,65 s), no bloquea los toques y no se muestra si
  * el sistema tiene las animaciones desactivadas.
  */
-const val INTRO_MS = 1650
+const val INTRO_MS = 3650
 
 /** Las animaciones del sistema están activas (Ajustes › Opciones de desarrollador o Accesibilidad › Quitar animaciones). */
 fun motionEnabled(ctx: Context): Boolean =

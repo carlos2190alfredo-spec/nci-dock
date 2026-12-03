@@ -1,0 +1,1 @@
+El teclado remoto ahora escribe en el Mac en tiempo real: cada letra, cada borrado y el Intro llegan al instante a la ventana activa, sin tener que enviar el texto. La animación de arranque dura 2 segundos más para poder apreciarla.

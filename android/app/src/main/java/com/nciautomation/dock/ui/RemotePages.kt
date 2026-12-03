@@ -44,6 +44,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
@@ -391,14 +400,31 @@ private fun Trackpad(ui: Ui, on: Boolean, modifier: Modifier) {
 
 @Composable
 private fun KeyboardMode(ui: Ui, on: Boolean) {
-    var text by rememberSaveable { mutableStateOf("") }
-    fun sendText() { if (text.isNotEmpty() && on) { remote(ui, "text", text = text); text = "" } }
+    // Lo que se escribe llega al Mac al instante: cada letra, cada borrado y el Intro. El campo solo refleja lo
+    // escrito desde el último Intro; el texto vive en la ventana activa del Mac.
+    var field by remember { mutableStateOf(TextFieldValue("")) }
+    fun change(v: TextFieldValue) {
+        if (!on) return
+        val edit = LiveTyping.diff(field.text, v.text)
+        repeat(edit.deletes) { remote(ui, "key", "delete") }
+        if (edit.insert.isNotEmpty()) remote(ui, "text", text = edit.insert)
+        val shown = LiveTyping.mirror(v.text)
+        field = TextFieldValue(shown, TextRange(shown.length))
+    }
+    fun enter() { if (on) { remote(ui, "key", "return"); field = TextFieldValue("") } }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(text, { text = it.take(500) }, label = { Text(tr("Escribe y envía a la ventana activa del Mac")) }, singleLine = true, enabled = on,
-                modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { sendText() }))
-            PrimaryButton(tr("Escribir"), color = C.cyan, enabled = on && text.isNotEmpty()) { sendText() }
-        }
+        OutlinedTextField(field, ::change, label = { Text(tr("Se escribe en el Mac al instante · Intro = Intro")) }, singleLine = true, enabled = on,
+            modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                when {
+                    e.type != KeyEventType.KeyDown -> false
+                    e.key == Key.Enter || e.key == Key.NumPadEnter -> { enter(); true }
+                    // Retroceso con el campo vacío: el Android no lo notifica como cambio de texto.
+                    e.key == Key.Backspace && field.text.isEmpty() -> { if (on) remote(ui, "key", "delete"); true }
+                    else -> false
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, keyboardType = KeyboardType.Password, autoCorrect = false), visualTransformation = VisualTransformation.None,
+            keyboardActions = KeyboardActions(onSend = { enter() }))
         KeyRow {
             KeyButton(tr("Intro ↵"), on, 1.4f) { remote(ui, "key", "return") }; KeyButton(tr("Borrar ⌫"), on, 1.4f) { remote(ui, "key", "delete") }
             KeyButton(tr("Tab ⇥"), on) { remote(ui, "key", "tab") }; KeyButton("Esc", on) { remote(ui, "key", "escape") }
