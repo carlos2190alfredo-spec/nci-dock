@@ -62,6 +62,9 @@ func (s *Server) Listen(addr string) error {
 	return nil
 }
 
+// maxPeers acota las conexiones simultáneas (un teléfono usa una; el resto es margen para reconexiones).
+const maxPeers = 64
+
 func (s *Server) Addr() net.Addr { s.mu.Lock(); defer s.mu.Unlock(); return s.ln.Addr() }
 
 func (s *Server) Serve(ln net.Listener) {
@@ -80,6 +83,11 @@ func (s *Server) Serve(ln net.Listener) {
 		}
 		p := &peer{s: s, c: c, connectedAt: time.Now()}
 		s.mu.Lock()
+		if len(s.peers) >= maxPeers { // tope: un equipo de la red no puede agotar memoria ni descriptores abriendo miles de conexiones
+			s.mu.Unlock()
+			c.Close()
+			continue
+		}
 		s.peers[p] = struct{}{}
 		s.mu.Unlock()
 		go p.run()
@@ -200,6 +208,11 @@ type peer struct {
 func (p *peer) writeRaw(b []byte) {
 	p.wmu.Lock()
 	defer p.wmu.Unlock()
+	p.writeFrameLocked(b)
+}
+
+// writeFrameLocked escribe una trama; quien llama ya tiene wmu.
+func (p *peer) writeFrameLocked(b []byte) {
 	var h [4]byte
 	binary.BigEndian.PutUint32(h[:], uint32(len(b)))
 	p.c.SetWriteDeadline(time.Now().Add(10 * time.Second))
@@ -212,10 +225,11 @@ func (p *peer) sendEncrypted(plain []byte) {
 	if p.sealer == nil || p.phase == phaseClosed {
 		return
 	}
+	// Sellar y escribir bajo el mismo bloqueo: si no, dos goroutines podrían escribir el contador N+1 antes que el N
+	// y el receptor (que rechaza contadores atrasados) cortaría la sesión.
 	p.wmu.Lock()
-	frame := p.sealer.Seal(plain)
-	p.wmu.Unlock()
-	p.writeRaw(frame)
+	defer p.wmu.Unlock()
+	p.writeFrameLocked(p.sealer.Seal(plain))
 }
 
 func (p *peer) enforceTrust() {
@@ -321,7 +335,7 @@ func (p *peer) handshake(body []byte) bool {
 		if err != nil {
 			return false
 		}
-		token := reg.TakeAttempt()
+		token := reg.CurrentToken()
 		if token == nil {
 			return p.fail("no_offer", i18n.Mark("No hay un código de emparejamiento vigente en el Mac."))
 		}
@@ -367,6 +381,7 @@ func (p *peer) pairConfirm(body []byte) bool {
 	reg := p.s.Reg
 	want := dockcrypto.HMAC(p.pairKey, []byte("client"), p.devPub, reg.PublicKey())
 	if !dockcrypto.ConstantTimeEqual(cm, want) {
+		p.s.Reg.RecordFailedAttempt()
 		return p.fail("bad_code", i18n.Mark("El código no coincide."))
 	}
 	id := hex.EncodeToString(dockcrypto.RandomBytes(12))

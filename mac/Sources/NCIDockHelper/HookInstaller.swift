@@ -22,7 +22,7 @@ enum HookInstaller {
     static let codexEvents = ["SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse",
                               "PermissionRequest", "Stop", "Interrupt"]
 
-    static func command(_ agent: String) -> String { "'\(hookBinary)' \(agent)" }
+    static func command(_ agent: String) -> String { "'\(hookBinary.replacingOccurrences(of: "'", with: "'\\''"))' \(agent)" }
 
     struct Status { var claude: Bool; var codex: Bool }
 
@@ -137,10 +137,17 @@ enum HookInstaller {
     static func backup(_ url: URL) throws {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         let dir = HookIPC.supportDir.appendingPathComponent("backups", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
         let name = "\(f.string(from: Date()))-\(url.deletingLastPathComponent().lastPathComponent)-\(url.lastPathComponent)"
-        try FileManager.default.copyItem(at: url, to: dir.appendingPathComponent(name))
+        let dest = dir.appendingPathComponent(name)
+        try FileManager.default.copyItem(at: url, to: dest)
+        chmod(dest.path, 0o600)   // puede contener claves en `env`
+        chmod(dir.path, 0o700)
+        // Conserva solo las 20 más recientes.
+        if let all = try? FileManager.default.contentsOfDirectory(atPath: dir.path).sorted(), all.count > 20 {
+            for old in all.prefix(all.count - 20) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(old)) }
+        }
     }
 
     static func write(_ o: [String: Any], to url: URL) throws {

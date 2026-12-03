@@ -30,11 +30,22 @@ object DecisionActions {
     const val X_ID = "rid"
     const val X_VALUE = "v"
 
+    /** Herramientas cuyo texto corto es la acción literal completa (el comando, la dirección). El resto se decide viendo la acción entera en el dock. */
+    private val literalTools = setOf("Bash", "shell", "exec_command", "local_shell", "WebFetch")
+    private const val MAX_SHOWN = 90   // cabe entero en el widget (3 líneas estrechas), sin saltos de línea que oculten el final
+
+    /**
+     * ¿Lo que se ve en un aviso o widget es la acción entera? Solo entonces se ofrece Permitir ahí.
+     * El Mac recorta el resumen a 160 caracteres: aprobar un comando cuyo final no se ve permitiría esconder lo peligroso en la cola.
+     */
+    fun fullyShown(r: PendingRequest): Boolean =
+        !r.partial && r.toolName in literalTools && r.summary.isNotBlank() && r.summary.length <= MAX_SHOWN && r.summary.none { it == '\n' || it == '\r' } && r.fullAction.contains(r.summary)
+
     fun specs(r: PendingRequest, maxAnswers: Int = 2): List<DecisionSpec> {
         val out = mutableListOf<DecisionSpec>()
         if (r.canDecideFromDock && r.kind == "permission") {
             out += DecisionSpec(tr("Rechazar"), A_DECIDE, "deny")
-            if (!r.partial) out += DecisionSpec(tr("Permitir"), A_DECIDE, "allow", auth = true)
+            if (fullyShown(r)) out += DecisionSpec(tr("Permitir"), A_DECIDE, "allow", auth = true)
         } else if (r.canDecideFromDock && r.kind == "question") {
             val q = r.questions?.singleOrNull()
             if (q != null && !q.multiSelect) q.options.take(maxAnswers).forEach { out += DecisionSpec(it.label.take(26), A_ANSWER, it.label, auth = true) }
@@ -63,7 +74,7 @@ object DecisionNotifier {
         val agent = if (r.agent == "claude") "Claude" else "Codex"
         val title = "$agent · ${r.project}"
         val head = if (r.kind == "question") tr("Pregunta") else tr("Pide permiso")
-        val body = listOfNotNull(hint, "$head: ${DecisionActions.brief(r)}", if (r.partial) tr("Acción muy larga: ábrela en el dock para verla entera.") else null).joinToString("\n")
+        val body = listOfNotNull(hint, "$head: ${DecisionActions.brief(r)}", if (r.kind == "permission" && !DecisionActions.fullyShown(r)) tr("Acción muy larga o con detalles: ábrela en el dock para verla entera y permitirla.") else null).joinToString("\n")
         val public = NotificationCompat.Builder(app, DockApp.CH_AGENT).setSmallIcon(R.drawable.ic_dock)
             .setContentTitle(tr("NCI Dock")).setContentText(tr("Un agente necesita tu decisión")).build()
         val b = NotificationCompat.Builder(app, DockApp.CH_AGENT)
@@ -106,7 +117,7 @@ class DecisionReceiver : BroadcastReceiver() {
         val cmd = when (i.action) {
             DecisionActions.A_DECIDE -> when {
                 value == "deny" && r.canDecideFromDock && r.kind == "permission" -> ClientCommand("decision", requestId = id, decision = "deny")
-                value == "allow" && r.canDecideFromDock && r.kind == "permission" && !r.partial && !locked -> ClientCommand("decision", requestId = id, decision = "allow")
+                value == "allow" && r.canDecideFromDock && r.kind == "permission" && DecisionActions.fullyShown(r) && !locked -> ClientCommand("decision", requestId = id, decision = "allow")
                 else -> null
             }
             DecisionActions.A_ANSWER -> {

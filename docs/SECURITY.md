@@ -80,3 +80,27 @@ El plazo lo comprueba el Mac en cada orden recibida, antes de cada envío y cada
 - Riesgo aceptado: **cualquier proceso del mismo usuario** puede activar o quitar el ahorro de batería sin contraseña.
 - El teléfono solo envía `lowpower` con nivel 0 o 1; el Mac usa `sudo -n` con argumentos fijos. NCI Dock no pide ni guarda la contraseña.
 - Se quita con `sudo /bin/sh scripts/permiso-ahorro.sh quitar`. Desinstalar la app no borra la regla.
+
+## Endurecimiento posterior a la 0.7.10 (revisión de seguridad)
+
+Revisión defensiva del código del Mac, de Android y de Windows, hecha por lectura y por pruebas automáticas. **No es una auditoría independiente ni una certificación**, y ningún software es «imposible de hackear»: lo que sigue son defectos reales que se encontraron y se corrigieron, y los límites que quedan.
+
+| Hallazgo | Corrección |
+|---|---|
+| **Permitir desde un aviso o un widget aprobaba un comando que se veía recortado** (el Mac recorta el resumen a 160 caracteres: lo peligroso podía ir al final) | El aviso y el widget ofrecen **Permitir** solo si lo que se ve es la acción entera (comando o dirección de una sola línea y hasta 90 caracteres, para que quepa entero en el widget). En cualquier otro caso solo **Rechazar** y abrir el dock, donde se ve la acción completa. Se aplica también al recibir el toque |
+| Un QR o un enlace `ncidock://pair` podía emparejar con un equipo ajeno sin comprobar su identidad | La huella del Mac es **obligatoria** en el enlace y en el QR; el escáner usa la misma validación y el mismo diálogo de confirmación que un enlace |
+| Cualquier equipo de la Wi‑Fi podía anular el código de emparejamiento abriendo 3 conexiones | Los intentos se gastan solo cuando una **prueba de código falla** (5 como máximo), no al abrir una conexión |
+| Sin tope de conexiones sin autenticar | Tope de 24 en el Mac y de 64 en Windows |
+| Windows: otro proceso podía ocupar el puerto del hook, recibir el código y contestar «allow» | El hook ya **no envía el código**: demuestra conocerlo con un HMAC y exige otro HMAC en la respuesta; sin él se descarta. `hook.json` se borra al cerrar la app (solo el propio) y la lectura antes de autenticar tiene tope |
+| Windows: tramas cifradas escritas fuera de orden cortaban la sesión | El sellado y la escritura van bajo un único bloqueo |
+| Windows: el instalador aceptaba direcciones del tipo `http://127.0.0.1:@otro-host/` | La dirección se analiza como URL: HTTPS siempre (HTTP solo hacia este equipo), sin usuario y en el mismo servidor que el manifiesto |
+| Windows: al instalar los hooks se podían alterar enteros grandes del `settings.json` de la persona o sobrescribir un `hooks` con forma inesperada | Se conservan los números tal cual y, con forma inesperada, no se modifica nada |
+| Mac: copias de seguridad de la configuración de los agentes con permisos abiertos y sin límite | Permisos 0600, directorio 0700 y solo las 20 más recientes |
+| Mac: registro con saltos de línea de datos externos; ruta de socket demasiado larga; comilla simple en la ruta del hook | Saneado, comprobación de longitud y escape |
+| Avisos secundarios del teléfono visibles en pantalla bloqueada | Contenido privado con versión pública genérica |
+| La firma de publicación podía caer en la clave de depuración | `scripts/release.sh` exige la clave y Gradle se niega a firmar con la de depuración |
+| CI con permisos amplios y acciones sin fijar | Permisos de solo lectura, acciones fijadas por commit, Dependabot |
+
+**Límites conocidos que NO se han cambiado** (decisión o coste): un equipo de la misma red sigue pudiendo molestar (llenar los topes de conexiones o gastar los 5 intentos de un código con pruebas erróneas), aunque no consigue acceso: se repite el código desde el menú del Mac; la integridad de las actualizaciones depende de HTTPS y de la huella del mismo manifiesto, sin firma independiente (la app nunca instala sola); los permisos `0600` de Go no valen en Windows y dependen de la ACL de `%LOCALAPPDATA%`; el panel de Windows lleva su código en la URL local; con el teléfono emparejado y vigente, quien lo tenga puede aprobar cualquier solicitud que cumpla las reglas anteriores; el comportamiento real en Windows y el instalador de PowerShell siguen **sin probarse en un equipo real**.
+
+Para avisar de una vulnerabilidad: ver [.github/SECURITY.md](../.github/SECURITY.md).

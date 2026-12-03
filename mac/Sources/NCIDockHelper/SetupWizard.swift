@@ -219,7 +219,7 @@ final class SetupWizard: NSObject {
             qr.translatesAutoresizingMaskIntoConstraints = false
             qr.widthAnchor.constraint(equalToConstant: 210).isActive = true; qr.heightAnchor.constraint(equalToConstant: 210).isActive = true
             let code = self.label(tr("Código manual: {0}", offer.code), size: 15, weight: .semibold); code.isSelectable = true
-            let small = self.label(tr("Válido 5 minutos y 3 intentos. Funciona solo en la red local."), size: 11, color: .secondaryLabelColor)
+            let small = self.label(tr("Válido 5 minutos y 5 intentos. Funciona solo en la red local."), size: 11, color: .secondaryLabelColor)
             if let i = host.views.firstIndex(where: { ($0 as? NSButton)?.title == tr("Mostrar el código") }) {
                 host.views[i].removeFromSuperview()
                 host.insertArrangedSubview(qr, at: i); host.insertArrangedSubview(code, at: i + 1); host.insertArrangedSubview(small, at: i + 2)

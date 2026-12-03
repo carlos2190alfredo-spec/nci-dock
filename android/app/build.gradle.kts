@@ -15,8 +15,8 @@ android {
         applicationId = "com.nciautomation.dock"
         minSdk = 26
         targetSdk = 35
-        versionCode = 29
-        versionName = "0.7.10"
+        versionCode = 30
+        versionName = "0.7.11"
         // Dirección del update.json de la publicación. Vacía = sin aviso de actualizaciones (compilaciones locales).
         buildConfigField("String", "UPDATE_URL", "\"${project.findProperty("updateUrl") ?: ""}\"")
         manifestPlaceholders["testOnly"] = if (project.hasProperty("kioskSafe")) "true" else "false"
@@ -53,7 +53,10 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Sin firma de publicación: se firma con la clave de depuración para instalar localmente.
-            signingConfig = signingConfigs.findByName("publicRelease") ?: signingConfigs.getByName("debug")
+            val publicKey = signingConfigs.findByName("publicRelease")
+            // scripts/release.sh exige la clave de publicación: un APK de publicación nunca debe salir firmado con la clave de depuración.
+            if (publicKey == null && System.getenv("NCI_REQUIRE_RELEASE_KEY") == "1") throw GradleException("Falta NCI_KEYSTORE: no se publica con la clave de depuración.")
+            signingConfig = publicKey ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

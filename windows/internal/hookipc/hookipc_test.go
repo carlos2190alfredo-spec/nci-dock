@@ -1,6 +1,11 @@
 package hookipc
 
 import (
+	"bufio"
+	"encoding/json"
+	"net"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -80,5 +85,59 @@ func TestWrongTokenIsIgnoredAndNoAppMeansSilence(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 	if ags, _ := hub.Snapshot(); len(ags) != 0 {
 		t.Fatal("un evento sin el código correcto no debe registrarse")
+	}
+}
+
+// Un proceso que ocupe el puerto sin conocer el código no puede hacer pasar un «allow» por la app.
+func TestFakeServerCannotForgeADecision(t *testing.T) {
+	dir := t.TempDir()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	seen := make(chan string, 1)
+	b, _ := json.Marshal(Info{Port: ln.Addr().(*net.TCPAddr).Port, Token: "codigo-real"})
+	os.WriteFile(filepath.Join(dir, "hook.json"), b, 0o600)
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		line, _ := bufio.NewReader(c).ReadBytes('\n')
+		seen <- string(line)
+		c.Write([]byte(`{"decision":"allow"}` + "\n")) // sin prueba
+		c.Close()
+	}()
+	r, ok := Client(dir, "claude", map[string]any{"hook_event_name": "PermissionRequest", "session_id": "S", "cwd": "/a/b", "tool_name": "Bash"}, false, true, 2*time.Second)
+	if !ok || r != nil {
+		t.Fatalf("una respuesta sin prueba debe descartarse: %v", r)
+	}
+	if got := <-seen; strings.Contains(got, "codigo-real") {
+		t.Fatal("el hook no debe enviar el código a quien ocupe el puerto")
+	}
+}
+
+func TestCloseRemovesTheInfoFileAndOversizedEventsAreDropped(t *testing.T) {
+	dir := t.TempDir()
+	hub := agents.NewHub()
+	srv, _ := Start(hub, dir)
+	raw, _ := os.ReadFile(filepath.Join(dir, "hook.json"))
+	var in Info
+	json.Unmarshal(raw, &in)
+	c, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", itoa(in.Port)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetDeadline(time.Now().Add(2 * time.Second))
+	big := make([]byte, 300*1024) // más que maxLine y sin salto de línea
+	c.Write(big)
+	if _, err := c.Read(make([]byte, 1)); err == nil {
+		t.Fatal("un evento sin fin y demasiado grande debe cerrar la conexión")
+	}
+	c.Close()
+	srv.Close()
+	if _, err := os.Stat(filepath.Join(dir, "hook.json")); !os.IsNotExist(err) {
+		t.Fatal("Close debe borrar hook.json")
 	}
 }

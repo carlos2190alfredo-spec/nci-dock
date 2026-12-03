@@ -24,8 +24,9 @@ class PairLinkTest {
     }
 
     @Test fun cleansTheNameAndDefaultsThePort() {
-        val l = PairLink.parse("ncidock", "pair", q("h" to "mac.local", "t" to token, "n" to "<b>Mac</b>\n"))!!
+        val l = PairLink.parse("ncidock", "pair", q("h" to "mac.local", "t" to token, "f" to "ab:cd", "n" to "<b>Mac</b>\n"))!!
         assertEquals("bMacb", l.macName); assertEquals(47420, l.port)
-        assertNotNull(PairLink.parse("ncidock", "pair", q("h" to "mac.local", "p" to "80", "t" to token)))
+        assertNotNull(PairLink.parse("ncidock", "pair", q("h" to "mac.local", "p" to "80", "t" to token, "f" to "ab:cd")))
+        assertNull("sin huella no se empareja", PairLink.parse("ncidock", "pair", q("h" to "mac.local", "t" to token)))
     }
 }

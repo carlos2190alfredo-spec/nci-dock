@@ -135,7 +135,7 @@ var panelKeys = []string{
 	i18n.Mark("Escanea este código con la cámara del teléfono, descarga el archivo y ábrelo. Si Android lo pide, permite instalar desde esa fuente."),
 	i18n.Mark("Descarga el archivo .apk de la última versión desde la página de descargas del proyecto y ábrelo en el teléfono."),
 	i18n.Mark("Abre NCI Dock en el teléfono, toca «Escanear código QR» y apunta al código. El teléfono y el equipo deben estar en la misma red Wi‑Fi."),
-	i18n.Mark("Mostrar el código"), i18n.Mark("Código manual:"), i18n.Mark("Válido 5 minutos y 3 intentos. Funciona solo en la red local."),
+	i18n.Mark("Mostrar el código"), i18n.Mark("Código manual:"), i18n.Mark("Válido 5 minutos y 5 intentos. Funciona solo en la red local."),
 	i18n.Mark("Dirección del equipo:"), i18n.Mark("Sin teléfono emparejado."), i18n.Mark("Teléfono emparejado: "), i18n.Mark("Conectado ahora"), i18n.Mark("Sin conexión ahora"),
 	i18n.Mark("Permiso válido hasta: "), i18n.Mark("Autorizar 5 días más"), i18n.Mark("Bloquear el teléfono ahora"), i18n.Mark("Olvidar el teléfono"),
 	i18n.Mark("Claude Code: instalar hooks"), i18n.Mark("Claude Code: quitar hooks"), i18n.Mark("Codex: instalar hooks"), i18n.Mark("Codex: quitar hooks"),

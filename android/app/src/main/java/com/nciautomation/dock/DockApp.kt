@@ -186,6 +186,8 @@ class DockApp : Application() {
             .setContentTitle(title).setContentText(text)
             .setContentIntent(open).setAutoCancel(true)
             .setCategory(if (channel == CH_TIMER) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(NotificationCompat.Builder(this, channel).setSmallIcon(R.drawable.ic_dock).setContentTitle(tr("NCI Dock")).build())
             .build()
         try { getSystemService(NotificationManager::class.java).notify(id, n) } catch (_: SecurityException) {}
     }

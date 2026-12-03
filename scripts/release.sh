@@ -18,6 +18,7 @@ if [[ -z "${NCI_KEYSTORE:-}" ]]; then
 elif [[ -z "${NCI_KEYSTORE_PASSWORD:-}" ]]; then
   read -s "NCI_KEYSTORE_PASSWORD?Contraseña de la clave de Android: "; echo; export NCI_KEYSTORE_PASSWORD
 fi
+[[ -n "${NCI_KEYSTORE:-}" ]] && export NCI_REQUIRE_RELEASE_KEY=1   # Gradle se niega a firmar la publicación con la clave de depuración
 [[ -z "$(git status --porcelain)" ]] || echo "AVISO: hay cambios sin guardar en git; la versión no corresponde a un commit."
 OUT="dist/$VERSION"; rm -rf "$OUT"; mkdir -p "$OUT" build/android
 BASE="${NCI_DOWNLOAD_BASE:-https://github.com/$NCI_REPO/releases/download/v$VERSION}"

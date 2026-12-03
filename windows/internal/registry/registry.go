@@ -152,16 +152,32 @@ func (r *Registry) NewOffer(validFor float64) Offer {
 
 func (r *Registry) CancelOffer() { r.mu.Lock(); r.offer = nil; r.mu.Unlock() }
 
-// TakeAttempt devuelve el código vigente y consume un intento (máximo 3 por código).
-func (r *Registry) TakeAttempt() []byte {
+// MaxFailedAttempts son las pruebas de código fallidas que admite un código antes de anularse.
+const MaxFailedAttempts = 5
+
+// CurrentToken devuelve el código vigente. Abrir una conexión no gasta intentos: si no, cualquier equipo de la red
+// los agotaría sin conocer el código.
+func (r *Registry) CurrentToken() []byte {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.offer == nil || r.offer.ExpiresAt <= r.Now() || r.offer.Attempts >= 3 {
+	if r.offer == nil || r.offer.ExpiresAt <= r.Now() || r.offer.Attempts >= MaxFailedAttempts {
 		r.offer = nil
 		return nil
 	}
-	r.offer.Attempts++
 	return r.offer.Token
+}
+
+// RecordFailedAttempt cuenta una prueba de código fallida; al llegar al máximo el código se anula.
+func (r *Registry) RecordFailedAttempt() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.offer == nil {
+		return
+	}
+	r.offer.Attempts++
+	if r.offer.Attempts >= MaxFailedAttempts {
+		r.offer = nil
+	}
 }
 
 // Add empareja un teléfono nuevo: sustituye al anterior y consume el código.

@@ -11,8 +11,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DecisionActionsTest {
-    private fun req(kind: String = "permission", decide: Boolean = true, partial: Boolean = false, q: List<QuestionSpec>? = null) = PendingRequest(
-        id = "r1", agent = "claude", sessionKey = "k", sessionId = "s", project = "p", kind = kind, title = "t", summary = "Bash: ls",
+    private fun req(kind: String = "permission", decide: Boolean = true, partial: Boolean = false, q: List<QuestionSpec>? = null,
+                    tool: String? = "Bash", summary: String = "ls -la", full: String = "Comando:\nls -la") = PendingRequest(
+        id = "r1", agent = "claude", sessionKey = "k", sessionId = "s", project = "p", kind = kind, title = "t", summary = summary, toolName = tool, fullAction = full,
         createdAt = 0.0, status = "pending", canDecideFromDock = decide, openTarget = OpenTarget("app", "Abrir Claude"), questions = q, partial = partial)
     private fun vals(r: PendingRequest) = DecisionActions.specs(r).map { it.action to it.value }
 
@@ -24,6 +25,23 @@ class DecisionActionsTest {
 
     @Test fun accionLargaNuncaSeApruebaDesdeElAviso() {
         assertEquals(listOf(DecisionActions.A_DECIDE to "deny", null to null), vals(req(partial = true)))
+    }
+
+    @Test fun comandoRecortadoNoSeApruebaDesdeElAviso() {
+        val largo = "echo " + "a".repeat(160)  // el Mac lo recorta a 160: el final (lo peligroso) no se ve
+        assertEquals(listOf(DecisionActions.A_DECIDE to "deny", null to null), vals(req(summary = largo.take(160), full = "Comando:\n$largo")))
+    }
+
+    @Test fun comandoConSaltosDeLineaNoSeApruebaDesdeElAviso() {
+        // En un widget estrecho las líneas en blanco empujan lo peligroso fuera de la vista.
+        val c = "echo ok\n\n\nrm -rf ~"
+        assertEquals(listOf(DecisionActions.A_DECIDE to "deny", null to null), vals(req(summary = c, full = "Comando:\n$c")))
+    }
+
+    @Test fun herramientaSinTextoLiteralNoSeApruebaDesdeElAviso() {
+        // Editar un archivo: el aviso solo diría el nombre; el contenido se ve en el dock.
+        assertEquals(listOf(DecisionActions.A_DECIDE to "deny", null to null), vals(req(tool = "Write", summary = "notas.md", full = "Write\n/x/notas.md\n\n{...}")))
+        assertEquals(listOf(DecisionActions.A_DECIDE to "deny", null to null), vals(req(tool = null)))
     }
 
     @Test fun sinPosibilidadDeDecidirSoloAbre() {

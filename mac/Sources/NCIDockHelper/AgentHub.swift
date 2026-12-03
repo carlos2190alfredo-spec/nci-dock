@@ -53,6 +53,7 @@ final class AgentHub {
         var addr = sockaddr_un()
         addr.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(path.utf8)
+        guard bytes.count < MemoryLayout.size(ofValue: addr.sun_path) else { Log.info("hook socket path too long"); close(listenFD); listenFD = -1; return }
         withUnsafeMutableBytes(of: &addr.sun_path) { buf in
             for (i, b) in bytes.enumerated() { buf[i] = b }
             buf[bytes.count] = 0

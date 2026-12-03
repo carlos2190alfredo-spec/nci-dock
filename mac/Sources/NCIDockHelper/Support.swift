@@ -12,7 +12,8 @@ enum Log {
     static var url: URL { HookIPC.supportDir.appendingPathComponent("ncidock.log") }
 
     static func info(_ msg: String) {
-        let line = "\(ISO8601DateFormatter().string(from: Date())) \(msg)\n"
+        let clean = msg.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
+        let line = "\(ISO8601DateFormatter().string(from: Date())) \(clean)\n"
         q.async {
             let fm = FileManager.default
             try? fm.createDirectory(at: HookIPC.supportDir, withIntermediateDirectories: true)
@@ -143,12 +144,19 @@ final class DeviceRegistry {
 
     func cancelOffer() { offer = nil }
 
-    /// Devuelve el token vigente y consume un intento (máximo 3 por oferta).
-    func takeAttempt() -> Data? {
-        guard var o = offer, o.expiresAt > now(), o.attempts < 3 else { offer = nil; return nil }
-        o.attempts += 1
-        offer = o
+    static let maxFailedAttempts = 5
+
+    /// Devuelve el token vigente. Abrir una conexión no gasta intentos (si no, cualquier equipo de la red los agotaría sin saber el código).
+    func currentToken() -> Data? {
+        guard let o = offer, o.expiresAt > now(), o.attempts < Self.maxFailedAttempts else { offer = nil; return nil }
         return o.token
+    }
+
+    /// Cuenta una prueba de código fallida; al llegar al máximo la oferta se anula y hay que mostrar otro código.
+    func recordFailedAttempt() {
+        guard var o = offer else { return }
+        o.attempts += 1
+        offer = o.attempts >= Self.maxFailedAttempts ? nil : o
     }
 
     /// Emparejar exige antes la autorización del propietario; el teléfono nuevo sustituye al anterior.

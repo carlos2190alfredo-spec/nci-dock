@@ -32,21 +32,27 @@ func TestPairingOfferAttemptsAndExpiry(t *testing.T) {
 	}
 	now := 5000.0
 	r.Now = func() float64 { return now }
-	if r.TakeAttempt() != nil {
+	if r.CurrentToken() != nil {
 		t.Fatal("sin código")
 	}
 	r.NewOffer(300)
-	for i := 0; i < 3; i++ {
-		if r.TakeAttempt() == nil {
-			t.Fatalf("intento %d", i)
+	for i := 0; i < 50; i++ { // abrir conexiones no gasta intentos
+		if r.CurrentToken() == nil {
+			t.Fatalf("consulta %d: abrir conexiones no debe anular el código", i)
 		}
 	}
-	if r.TakeAttempt() != nil {
-		t.Fatal("máximo 3 intentos")
+	for i := 0; i < MaxFailedAttempts; i++ {
+		if r.CurrentToken() == nil {
+			t.Fatalf("intento %d", i)
+		}
+		r.RecordFailedAttempt()
+	}
+	if r.CurrentToken() != nil {
+		t.Fatal("el código se anula tras los intentos fallidos")
 	}
 	r.NewOffer(300)
 	now += 301
-	if r.TakeAttempt() != nil {
+	if r.CurrentToken() != nil {
 		t.Fatal("el código caduca a los 5 minutos")
 	}
 }

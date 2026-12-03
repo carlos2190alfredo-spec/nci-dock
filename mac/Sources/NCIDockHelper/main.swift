@@ -558,7 +558,7 @@ final class PairingWindow: NSObject {
         let host = ips.first ?? "?"
         let name = (Host.current().localizedName ?? "Mac").addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Mac"
         let payload = "ncidock://pair?v=1&h=\(host)&p=\(Prefs.port)&t=\(token)&f=\(reg.fingerprint)&n=\(name)"
-        let detail = tr("Mac: {0} · puerto {1}\nHuella del Mac: {2}\nVálido 5 minutos y 3 intentos. Funciona solo en la red local.", ips.joined(separator: ", "), Prefs.port, reg.fingerprint)
+        let detail = tr("Mac: {0} · puerto {1}\nHuella del Mac: {2}\nVálido 5 minutos y 5 intentos. Funciona solo en la red local.", ips.joined(separator: ", "), Prefs.port, reg.fingerprint)
         return (payload, Base32.grouped(token), detail)
     }
 

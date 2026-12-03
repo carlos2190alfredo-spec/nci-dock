@@ -56,7 +56,14 @@ final class DockServer {
         accept(link: TCPLink(c, loopback: loopback))
     }
 
+    /// Tope de conexiones que aún no demostraron nada: un equipo de la red no puede agotar descriptores ni memoria abriendo miles.
+    static let maxUnauthenticated = 24
+
     func accept(link: ByteLink) {
+        if conns.values.filter({ !$0.authenticated }).count >= Self.maxUnauthenticated {
+            Log.info("too many unauthenticated connections: rejected")
+            link.cancel(); return
+        }
         let p = Peer(link: link, server: self)
         conns[ObjectIdentifier(p)] = p
         p.start()
@@ -241,7 +248,7 @@ private final class Peer {
             guard link.allowsPairing else { close("pairing not allowed on this link"); return }
             guard let devPubB64 = o["devicePub"] as? String, let devPub = Data(base64Encoded: devPubB64),
                   let ncB64 = o["nc"] as? String, let nc = Data(base64Encoded: ncB64), nc.count == 16 else { close("bad pair"); return }
-            guard let token = reg.takeAttempt() else {
+            guard let token = reg.currentToken() else {
                 sendJSON(["type": "error", "code": "no_offer", "message": trd("No hay un código de emparejamiento vigente en el Mac.")])
                 close("no offer"); return
             }
@@ -279,6 +286,7 @@ private final class Peer {
         let reg = DeviceRegistry.shared
         let expected = DockCrypto.hmac(key: k, Data("client".utf8), devPub, reg.publicKey)
         guard DockCrypto.constantTimeEqual(cm, expected) else {
+            reg.recordFailedAttempt()
             sendJSON(["type": "error", "code": "bad_code", "message": trd("El código no coincide.")])
             close("pair mac mismatch"); return
         }

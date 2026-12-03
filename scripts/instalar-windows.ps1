@@ -9,13 +9,25 @@ if ($Manifest -like '@@*') { throw 'Este archivo no está preparado: falta la di
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('ncidock-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
+  $mu = [Uri]$Manifest
+  if (-not ($mu.Scheme -eq 'https' -or ($mu.Scheme -eq 'http' -and ($mu.Host -eq '127.0.0.1' -or $mu.Host -eq 'localhost')))) { throw 'La dirección de la versión debe ser HTTPS.' }
   Write-Host 'Buscando la última versión...'
   $m = Invoke-RestMethod -Uri $Manifest -TimeoutSec 20
   # En Windows para ARM (Surface, portátiles Snapdragon) se usa el programa nativo; en el resto, el de x64.
   $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
   $pick = if ($arch -eq 'ARM64' -and $m.windowsArm64) { $m.windowsArm64 } else { $m.windows }
   $url = [string]$pick.url; $sha = ([string]$pick.sha256).ToLower()
-  if ($url -notmatch '^(https://|http://(127\.0\.0\.1|localhost):)') { throw "Dirección de descarga no permitida: $url" }
+  # Se analiza la dirección de verdad (no con un patrón de texto): HTTPS siempre, y HTTP solo hacia este mismo equipo.
+  function Test-AllowedUrl([string]$u, [string]$sameHostAs) {
+    $x = $null
+    if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$x)) { return $false }
+    if ($x.UserInfo) { return $false }
+    $local = ($x.Host -eq '127.0.0.1' -or $x.Host -eq 'localhost')
+    if (-not ($x.Scheme -eq 'https' -or ($x.Scheme -eq 'http' -and $local))) { return $false }
+    if ($sameHostAs) { return ($x.Host -eq ([Uri]$sameHostAs).Host) }
+    return $true
+  }
+  if (-not (Test-AllowedUrl $url $Manifest)) { throw "Dirección de descarga no permitida: $url" }
   if ($sha -notmatch '^[0-9a-f]{64}$') { throw 'Huella no válida.' }
   Write-Host "Descargando NCI Dock $($m.version)..."
   $zip = Join-Path $tmp 'ncidock.zip'

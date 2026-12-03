@@ -422,10 +422,10 @@ fun PairingScreen(act: MainActivity, app: DockApp) {
     val scan = rememberLauncherForActivityResult(ScanContract()) { res ->
         val raw = res.contents ?: return@rememberLauncherForActivityResult
         val u = android.net.Uri.parse(raw)
-        if (u.scheme != "ncidock" || u.host != "pair") { msg = tr("Ese QR no es de NCI Dock.") to C.red; return@rememberLauncherForActivityResult }
-        val h = u.getQueryParameter("h") ?: ""; val p = u.getQueryParameter("p")?.toIntOrNull() ?: 47420
-        host = h; port = p.toString(); code = u.getQueryParameter("t") ?: ""
-        doPair(h, p, code, u.getQueryParameter("f"))
+        // Mismo control que un enlace: formato validado y confirmación de la persona antes de enviar nada.
+        val link = com.nciautomation.dock.data.PairLink.parse(u.scheme, u.host) { u.getQueryParameter(it) }
+        if (link == null) { msg = tr("Ese QR no es de NCI Dock.") to C.red; return@rememberLauncherForActivityResult }
+        act.pendingPair = link
     }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -461,6 +461,6 @@ fun PairingScreen(act: MainActivity, app: DockApp) {
             doPair(host, port.toIntOrNull() ?: 47420, code, null)
         }
         msg?.let { (t, c) -> Text(t, color = c, fontSize = 16.sp) }
-        Text(tr("El código vale 5 minutos y 3 intentos. La conexión es solo local y cifrada; puedes revocar este teléfono desde el Mac."), color = C.text3, fontSize = 13.sp)
+        Text(tr("El código vale 5 minutos y 5 intentos. La conexión es solo local y cifrada; puedes revocar este teléfono desde el Mac."), color = C.text3, fontSize = 13.sp)
     }
 }

@@ -76,3 +76,37 @@ func TestUnreadableFileIsLeftUntouched(t *testing.T) {
 		t.Log("sin archivo: se ignora")
 	}
 }
+
+func TestBigIntegersAreKeptAndOddShapesAreNotOverwritten(t *testing.T) {
+	i := newInstaller(t)
+	_ = os.MkdirAll(filepath.Dir(i.ClaudeSettings()), 0o755)
+	original := `{"id": 12345678901234567890, "hooks": {}}`
+	_ = os.WriteFile(i.ClaudeSettings(), []byte(original), 0o644)
+	if err := i.InstallClaude(); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(i.ClaudeSettings()); !strings.Contains(string(b), "12345678901234567890") {
+		t.Fatalf("un entero grande de la persona no debe alterarse: %s", b)
+	}
+	odd := `{"hooks": ["algo", "que", "no", "es", "un", "objeto"]}`
+	_ = os.WriteFile(i.ClaudeSettings(), []byte(odd), 0o644)
+	if err := i.InstallClaude(); err == nil {
+		t.Fatal("con una forma inesperada debe negarse en vez de sobrescribir")
+	}
+	if b, _ := os.ReadFile(i.ClaudeSettings()); string(b) != odd {
+		t.Fatal("el archivo no debe modificarse")
+	}
+}
+
+func TestTrailingGarbageIsNotRewritten(t *testing.T) {
+	i := newInstaller(t)
+	_ = os.MkdirAll(filepath.Dir(i.ClaudeSettings()), 0o755)
+	bad := `{"hooks": {}} basura`
+	_ = os.WriteFile(i.ClaudeSettings(), []byte(bad), 0o644)
+	if err := i.InstallClaude(); err == nil {
+		t.Fatal("un archivo con datos sobrantes no se debe reescribir")
+	}
+	if b, _ := os.ReadFile(i.ClaudeSettings()); string(b) != bad {
+		t.Fatal("no debe modificarse")
+	}
+}

@@ -4,6 +4,7 @@
 package hooks
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -110,8 +111,12 @@ func (i *Installer) install(path string, events []string, handler func(string) m
 	if err := i.backup(path); err != nil {
 		return err
 	}
-	hooks, _ := root["hooks"].(map[string]any)
+	hooks, isObj := root["hooks"].(map[string]any)
 	if hooks == nil {
+		if _, exists := root["hooks"]; exists && !isObj && root["hooks"] != nil {
+			// Forma inesperada: no se sobrescribe el trabajo de la persona.
+			return errors.New(`"hooks" en ` + path + " no es un objeto; no se modificó")
+		}
 		hooks = map[string]any{}
 	}
 	for _, ev := range events {
@@ -199,7 +204,10 @@ func load(path string) (map[string]any, error) {
 		return nil, err
 	}
 	var m map[string]any
-	if json.Unmarshal(b, &m) != nil || m == nil {
+	// UseNumber: los números que no son nuestros se conservan tal cual (con float64 se perdería precisión en enteros grandes).
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.UseNumber()
+	if dec.Decode(&m) != nil || m == nil || dec.More() {
 		return nil, errors.New("no se pudo interpretar " + path + "; no se modificó")
 	}
 	return m, nil

@@ -1,0 +1,15 @@
+# Avisa de versiones nuevas y de avisos de seguridad en dependencias y acciones de CI.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }
+  - package-ecosystem: gomod
+    directory: /windows
+    schedule: { interval: weekly }
+  - package-ecosystem: swift
+    directory: /mac
+    schedule: { interval: weekly }

@@ -64,7 +64,7 @@ async function render(){
   else{const p=document.createElement('p');p.className='mut';p.textContent=T('Sin teléfono emparejado.');pb.append(p)}
   if(!st.paired||shown){pb.append(btn('Mostrar el código',showCode,'p'))}
   if(shown){const d=document.createElement('div');d.className='qr';d.innerHTML=shown.svg;const c=document.createElement('p');c.append(T('Código manual:')+' ');const k=document.createElement('code');k.textContent=shown.code;c.append(k);
-    const m=document.createElement('p');m.className='mut';m.textContent=T('Dirección del equipo:')+' '+st.ips.join(', ')+':'+st.port+' · '+T('Válido 5 minutos y 3 intentos. Funciona solo en la red local.');pb.append(d,c,m)}
+    const m=document.createElement('p');m.className='mut';m.textContent=T('Dirección del equipo:')+' '+st.ips.join(', ')+':'+st.port+' · '+T('Válido 5 minutos y 5 intentos. Funciona solo en la red local.');pb.append(d,c,m)}
   const hk=$('hooks');hk.replaceChildren();
   for(const [a,name] of [['claude','Claude Code'],['codex','Codex']]){const on=st.hooks[a];
     hk.append(btn(on?(a==='claude'?'Claude Code: quitar hooks':'Codex: quitar hooks'):(a==='claude'?'Claude Code: instalar hooks':'Codex: instalar hooks'),async()=>{const r=await api('/api/hooks',{agent:a,on:!on});if(r.error)alert(r.error);render()},on?'':'p'))}
